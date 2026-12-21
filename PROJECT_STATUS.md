@@ -1,0 +1,58 @@
+# SH-Copilot — Project Status & Context Tracker
+
+> **Rule:** Update this file every time a task or phase is completed so full context is preserved across sessions.
+
+## 1. Project Identity & Key Endpoints
+- **Project:** Starr Health Claims Copilot (`SH-Copilot`) — India AI Open, Round 2, FDE Scale
+- **GitHub Repo (Public):** https://github.com/siddhugitty153/SH-Copilot (`main` branch)
+- **Local Repo Path:** `e:\Acciojiobs\SH-Copilot`
+- **Raw Dataset Path:** `e:\Acciojiobs` (`claims/`, `policies/`, `claims_index.json`, `gold_set_20.json`)
+- **Core SOAP Sandbox:** `https://d1zpa9eaxy19y4.cloudfront.net/core` (`sandbox` / `starr-sandbox`, namespace `http://starrhealth.example/core/v1`)
+- **Automated Eval Hook (`ENABLE_EVAL_HOOK=true`):**
+  - `POST /api/eval/claims` → `{"status_url": "..."}`
+  - `GET /api/eval/claims/{claim_id}` → `{"status": "queued|processing|ready|failed", "result": {"decision", "payable_amount", "fields", "fraud_flags"}}`
+- **Key Deadlines:**
+  - **M7 Mid-Week Scope Change:** Dec 23, 2026, 10:00 AM IST
+  - **Target Submission:** Dec 26, 2026, 8:00 PM IST (Hard cutoff: 11:59 PM IST)
+
+---
+
+## 2. Verified Facts & Calibration Rules
+- **SOAP Sandbox Verified (`STH2400074`):** `GetPolicy` returns `Plan` directly (`SMART`, `FAMILY`, `SENIOR`), `MemberName`, `Age`, `Gender`, `DateOfBirth`, `SumInsured`, `FirstPolicyStartDate`. Responses take 2–6s; sessions expire after 5 min or 25 calls; `SubmitClaimDecision` is idempotent with `RequestId`.
+- **Gold Set Calibration (`gold_set_20.json`):**
+  - `approve` still allows Clause 5.1 non-payable item deductions (e.g., `CLM001`: `total_billed=51950`, `payable_amount=51300` → `approve`).
+  - `query` still computes and returns `payable_amount` (e.g., `CLM008`: `query`, `43743`; `CLM016`: `query`, `40000`).
+- **Policy Wordings (`policies/*.pdf`):**
+  - **3.1 / 3.2:** 30-day initial waiting period (except accidents); 24-month specific waiting period (cataract, inguinal hernia, knee replacement, hysterectomy, kidney stones).
+  - **4.1 / 4.2:** Room rent limits (Smart: 1%/2% SI; Family: ₹6k/₹12k; Senior: ₹5k/₹10k) + proportionate deduction on nursing, doctor, surgeon, anaesthetist, OT (not pharmacy/implants/consumables/diagnostics).
+  - **4.3:** Cataract sub-limit after other deductions (Smart: ₹40k; Family: ₹35k; Senior: ₹30k).
+  - **5.1 / 5.2:** Non-payable items & exclusions.
+  - **6.1:** Co-pay after deductions/sub-limits (Smart: 10% if age ≥ 61; Family: 0%; Senior: 20%).
+  - **7.4:** Duplicate, altered, or inconsistent documents (`fraud_flags`: `duplicate_bill`, `impossible_dates`, `total_mismatch`, `name_age_mismatch`).
+
+---
+
+## 3. Current State & Phase Progress
+
+| Phase | Description | Status | Notes |
+|---|---|---|---|
+| **Phase 0** | Repo init, data audit, SOAP discovery | **Done** | Repo created & pushed (`84d5627`); SOAP `GetPolicy` verified live; 3 policy PDFs & `gold_set_20.json` audited. |
+| **Phase 1** | `backend/` + `frontend/` + `docker-compose.yml` + Postgres/Redis/Celery + `/api/eval/claims` | **Next** | Restructure current `app/` into `backend/app/` and wire Postgres, Redis, Celery, and eval hook. |
+| **Phase 2** | M2 Async Ingestion, PyMuPDF + VLM OCR, SHA/pHash hashing | **Pending** | Needs `GEMINI_API_KEY` (or `OPENAI_API_KEY`) in `.env` for live OCR testing. |
+| **Phase 3** | M3 Hybrid Adjudication (Registry + FAISS RAG) & M4 Fraud Engine | **Pending** | Incorporate `gold_set_20.json` calibration (`approve` w/ 5.1, `query` w/ payable). |
+| **Phase 4** | M7 Scope Change (Dec 23, 10:00 AM IST) + `run_evals.py` (G1) | **Pending** | Lock accuracy on 20-claim gold set and document M7 diff in `CHANGELOG.md`. |
+| **Phase 5** | M6 Resilient SOAP Adapter + G2 Append-Only Audit Trail + Claim Chat | **Pending** | Redis session token cache, auto re-auth, idempotency keys. |
+| **Phase 6** | M5 Next.js Officer Workbench UI (split-screen + source-page linking) | **Pending** | Queue view, claim detail, override reason logging. |
+| **Phase 7** | Live India Deployment (HTTPS), M1 Docs, Smoke Test | **Pending** | `ARCHITECTURE_AND_ROLLOUT.md`, live `run_evals.py` verification. |
+
+---
+
+## 4. Completed Tasks Log
+- **[2026-12-21]** Audited `e:\Acciojiobs` dataset (`claims_index.json`, `gold_set_20.json`, all 3 policy PDFs).
+- **[2026-12-21]** Probed SOAP sandbox (`/?wsdl`) and verified live `Login` + `GetPolicy('STH2400074')`.
+- **[2026-12-21]** Initialized `e:\Acciojiobs\SH-Copilot` git repo, created initial FastAPI + SOAP + adjudicator + extractor scaffold, and pushed commit `84d5627` to `https://github.com/siddhugitty153/SH-Copilot`.
+- **[2026-12-21]** Created `PROJECT_STATUS.md` as the persistent context tracker.
+
+## 5. Immediate Next Step
+1. Restructure `e:\Acciojiobs\SH-Copilot` into the master plan's layout (`backend/`, `frontend/`, `docker-compose.yml`, `scripts/`) and implement **Phase 1** (PostgreSQL + Redis + Celery + `/api/eval/claims` hook).
+2. Update `PROJECT_STATUS.md` and commit/push.
