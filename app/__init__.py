@@ -1,0 +1,1 @@
+"""SH-Copilot application package."""
