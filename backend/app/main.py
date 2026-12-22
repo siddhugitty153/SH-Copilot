@@ -78,12 +78,14 @@ if settings.enable_eval_hook:
             return EvalStatusResponse(status=claim.status, error=claim.error)
 
         fields = ClaimFields.model_validate(claim.extracted_fields or {})
+        raw_citations = claim.policy_citations or []
+        clause_ids = [c["clause_id"] if isinstance(c, dict) else str(c) for c in raw_citations]
         result = ClaimResult(
             decision=claim.decision,
             payable_amount=claim.payable_amount or 0.0,
             fields=fields,
             fraud_flags=claim.fraud_flags or [],
             reason=claim.reason or "",
-            policy_clauses=claim.policy_citations or [],
+            policy_clauses=clause_ids,
         )
         return EvalStatusResponse(status="ready", result=result)

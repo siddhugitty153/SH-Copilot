@@ -1,0 +1,62 @@
+{
+  "version": "1.0.0",
+  "waiting_periods": {
+    "initial_days": 30,
+    "specific_months": 24,
+    "specific_days": 730,
+    "specific_diagnoses": [
+      "cataract",
+      "inguinal hernia",
+      "hernia",
+      "knee replacement",
+      "hysterectomy",
+      "kidney stone",
+      "renal calcul"
+    ]
+  },
+  "non_payable_keywords": [
+    "admission kit",
+    "toiletries",
+    "attendant",
+    "documentation",
+    "gloves",
+    "diet",
+    "telephone",
+    "cosmetic"
+  ],
+  "proportionate_categories": [
+    "nursing",
+    "doctor",
+    "surgeon",
+    "anaesthetist",
+    "ot"
+  ],
+  "plans": {
+    "SMART": {
+      "name": "Starr Smart Health",
+      "policy_file": "smart_policy_wording.pdf",
+      "room_rent_normal_pct": 0.01,
+      "room_rent_icu_pct": 0.02,
+      "cataract_sublimit": 40000.0,
+      "copay_age_threshold": 61,
+      "copay_rate_above_threshold": 0.10,
+      "copay_rate_default": 0.0
+    },
+    "FAMILY": {
+      "name": "Starr Family Floater",
+      "policy_file": "family_policy_wording.pdf",
+      "room_rent_normal_inr": 6000.0,
+      "room_rent_icu_inr": 12000.0,
+      "cataract_sublimit": 35000.0,
+      "copay_rate_default": 0.0
+    },
+    "SENIOR": {
+      "name": "Starr Senior Care",
+      "policy_file": "senior_policy_wording.pdf",
+      "room_rent_normal_inr": 5000.0,
+      "room_rent_icu_inr": 10000.0,
+      "cataract_sublimit": 30000.0,
+      "copay_rate_default": 0.20
+    }
+  }
+}

@@ -10,7 +10,7 @@ from app.db.models import AuditLog, Claim, DocumentPage, LineItemRecord
 from app.db.session import SessionLocal
 from app.models import ClaimResult
 from app.services.ingestion import download_claim_files, extract_documents, hamming_distance
-from app.services.rules_engine import adjudicate_claim
+from app.services.rules_engine import adjudicate_claim_detailed
 from app.services.soap_adapter import soap_client
 
 
@@ -27,6 +27,22 @@ def _check_cross_claim_duplicates(db: Session, claim_id: str, docs) -> bool:
     return False
 
 
+def _get_prior_bill_fingerprints(db: Session, claim_id: str) -> set[tuple[str, str, float]]:
+    prior_pages = db.query(DocumentPage).filter(
+        DocumentPage.claim_id != claim_id,
+        DocumentPage.doc_type == "final_bill",
+    ).all()
+    fps: set[tuple[str, str, float]] = set()
+    for p in prior_pages:
+        raw = p.raw_ocr_json or {}
+        bn = raw.get("bill_number")
+        total = raw.get("stated_total")
+        name = raw.get("patient_name") or ""
+        if bn and total is not None:
+            fps.add((" ".join(name.lower().split()), " ".join(str(bn).lower().split()), round(float(total), 2)))
+    return fps
+
+
 async def run_claim_pipeline(claim_id: str, policy_number: str, file_paths: list[Path], db: Session) -> ClaimResult:
     claim = db.get(Claim, claim_id)
     if claim:
@@ -40,8 +56,14 @@ async def run_claim_pipeline(claim_id: str, policy_number: str, file_paths: list
 
     cross_dup = _check_cross_claim_duplicates(db, claim_id, docs)
     duplicate_files = within_dup or cross_dup
+    prior_fps = _get_prior_bill_fingerprints(db, claim_id)
 
-    result = adjudicate_claim(policy=policy, docs=docs, duplicate_files=duplicate_files)
+    result, line_breakdown, citations = adjudicate_claim_detailed(
+        policy=policy,
+        docs=docs,
+        duplicate_files=duplicate_files,
+        prior_bill_fingerprints=prior_fps,
+    )
 
     if claim:
         # Clear prior pages/line items if re-running same claim_id
@@ -60,18 +82,23 @@ async def run_claim_pipeline(claim_id: str, policy_number: str, file_paths: list
                     raw_ocr_json=d.model_dump(),
                 )
             )
-            for item in d.line_items:
-                db.add(
-                    LineItemRecord(
-                        claim_id=claim_id,
-                        description=item.description,
-                        category=item.category,
-                        billed_amount=item.amount,
-                        payable_amount=0.0 if item.category == "non_payable" else item.amount,
-                        source_file=d.filename,
-                        source_page=d.page_number,
-                    )
+        primary_bill = next((d for d in docs if d.doc_type == "final_bill"), docs[0] if docs else None)
+        src_file = primary_bill.filename if primary_bill else ""
+        src_page = primary_bill.page_number if primary_bill else 1
+        for lb in line_breakdown:
+            db.add(
+                LineItemRecord(
+                    claim_id=claim_id,
+                    description=lb["description"],
+                    category=lb["category"],
+                    billed_amount=lb["billed_amount"],
+                    payable_amount=lb["payable_amount"],
+                    deduction_reason=lb["deduction_reason"],
+                    policy_clause_ref=lb["policy_clause_ref"],
+                    source_file=src_file,
+                    source_page=src_page,
                 )
+            )
 
         claim.policy_type = policy.plan
         claim.status = "ready"
@@ -81,7 +108,7 @@ async def run_claim_pipeline(claim_id: str, policy_number: str, file_paths: list
         claim.total_billed = result.fields.total_billed
         claim.extracted_fields = result.fields.model_dump()
         claim.fraud_flags = result.fraud_flags
-        claim.policy_citations = result.policy_clauses
+        claim.policy_citations = citations
         claim.reason = result.reason
         claim.completed_at = datetime.now(timezone.utc)
 
