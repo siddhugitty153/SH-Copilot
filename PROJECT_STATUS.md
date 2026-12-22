@@ -42,7 +42,7 @@
 | **Phase 3** | M3 Hybrid Adjudication (`policy_rules.json`, `policy_rag.py`) & M4 Fraud Engine (`fraud.py`) | **Done** | Added `policy_rules.json`, PDF clause indexer `policy_rag.py`, `fraud.py` (fuzzy name/age, cross-claim bill fingerprint, dates, totals), line-item breakdown, and `test_phase3.py` (7/7 tests passing). |
 | **Phase 4** | M7 Scope Change (Dec 23, 10:00 AM IST) + `run_evals.py` (G1) | **Pending** | Lock accuracy on 20-claim gold set and document M7 diff in `CHANGELOG.md`. |
 | **Phase 5** | M6 Resilient SOAP Adapter + G2 Append-Only Audit Trail + Claim Chat | **Done** | Added Redis-backed SOAP session cache + `GetClaimStatus`, Officer APIs (`GET /api/claims`, `GET /api/claims/{id}`, `POST /api/claims/{id}/decision`, `POST /api/claims/{id}/chat`), CORS, and `test_phase5.py` (8/8 tests passing). |
-| **Phase 6** | M5 Next.js Officer Workbench UI (split-screen + source-page linking) | **Pending** | Queue view, claim detail, override reason logging. |
+| **Phase 6** | M5 Next.js Officer Workbench UI (split-screen + source-page linking) | **Done** | Built Next.js App Router UI in `frontend/` (`/` queue + `/claims/[claimId]` split-screen with line-item source-page linking, policy citations, approve/override, audit trail, claim chat), `frontend/Dockerfile`, `docker-compose.yml` integration, and verified `npm run build`. |
 | **Phase 7** | Live India Deployment (HTTPS), M1 Docs, Smoke Test | **Pending** | `ARCHITECTURE_AND_ROLLOUT.md`, live `run_evals.py` verification. |
 
 ---
@@ -56,8 +56,9 @@
 - **[2026-12-22]** Completed **Phase 2**: configured `.env` with `gemini-3.5-flash-lite`, added exponential-backoff retries for Gemini `503`/`429` and SOAP `BUSY`, calibrated 95% `approve` threshold from `CLM002`, and verified `scripts/eval_gold.py 5` (**5/5 decision, 5/5 exact payable**).
 - **[2026-12-22]** Created `WORK_SUMMARY.md` documenting completed phases, architecture, and benchmarks.
 - **[2026-12-22]** Completed **Phase 5**: added Redis SOAP session cache + `GetClaimStatus` in `soap_adapter.py`, grounded `chat.py`, Officer Queue/Detail/Override/Chat APIs in `main.py`, and `backend/tests/test_phase5.py` (8/8 total tests passing).
+- **[2026-12-22]** Completed **Phase 6**: built Next.js Officer Workbench UI (`frontend/`), added `frontend/Dockerfile` + `docker-compose.yml` service, and verified `npm run build`.
 
 ## 5. Immediate Next Step
-1. Start **Phase 6** (M5 Next.js Officer Workbench UI in `frontend/`).
-2. Run full 20-claim `eval_gold.py 20` / `run_evals.py` alongside **Phase 4 (M7)** on Dec 23.
+1. Run full 20-claim `scripts/eval_gold.py 20` / `run_evals.py` and implement **Phase 4 (M7)** when the mid-week scope change unlocks (Dec 23, 10:00 AM IST).
+2. Finalize **Phase 7** (`ARCHITECTURE_AND_ROLLOUT.md` + live India HTTPS deployment + smoke test).
 3. Update `PROJECT_STATUS.md` and commit/push.
