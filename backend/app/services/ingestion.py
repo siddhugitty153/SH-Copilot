@@ -3,10 +3,11 @@ import hashlib
 import io
 import json
 from pathlib import Path
-from typing import Optional
+from urllib.parse import urlparse
 
 import fitz  # PyMuPDF
-from PIL import Image
+import httpx
+from PIL import Image, ImageOps
 
 from app.config import settings
 from app.models import ExtractedDocument
@@ -49,22 +50,37 @@ Rules:
 """
 
 
-def _render_file_to_png_bytes(path: Path) -> list[bytes]:
+async def download_claim_files(urls: list[str], dest_dir: Path) -> list[Path]:
+    paths: list[Path] = []
+    async with httpx.AsyncClient(timeout=60.0, follow_redirects=True) as client:
+        for idx, url in enumerate(urls):
+            resp = await client.get(url)
+            resp.raise_for_status()
+            parsed = urlparse(url)
+            name = Path(parsed.path).name or f"file_{idx}"
+            out_path = dest_dir / f"{idx:02d}_{name}"
+            out_path.write_bytes(resp.content)
+            paths.append(out_path)
+    return paths
+
+
+def render_file_to_png_bytes(path: Path) -> list[bytes]:
     suffix = path.suffix.lower()
     if suffix == ".pdf":
         doc = fitz.open(path)
         pages = []
         for page in doc:
-            pix = page.get_pixmap(dpi=150)
+            pix = page.get_pixmap(dpi=200)
             pages.append(pix.tobytes("png"))
         return pages
     with Image.open(path) as img:
+        oriented = ImageOps.exif_transpose(img).convert("RGB")
         buf = io.BytesIO()
-        img.convert("RGB").save(buf, format="PNG")
+        oriented.save(buf, format="PNG")
         return [buf.getvalue()]
 
 
-def _dhash(png_bytes: bytes, hash_size: int = 8) -> str:
+def compute_dhash(png_bytes: bytes, hash_size: int = 8) -> str:
     with Image.open(io.BytesIO(png_bytes)) as img:
         gray = img.convert("L").resize((hash_size + 1, hash_size), Image.Resampling.LANCZOS)
         pixels = list(gray.getdata())
@@ -76,11 +92,11 @@ def _dhash(png_bytes: bytes, hash_size: int = 8) -> str:
         return "".join(bits)
 
 
-def _hamming(a: str, b: str) -> int:
+def hamming_distance(a: str, b: str) -> int:
     return sum(c1 != c2 for c1, c2 in zip(a, b))
 
 
-async def _extract_with_gemini(image_bytes: bytes, filename: str) -> ExtractedDocument:
+async def _extract_with_gemini(image_bytes: bytes, filename: str, page_number: int) -> ExtractedDocument:
     from google import genai
     from google.genai import types
 
@@ -98,10 +114,11 @@ async def _extract_with_gemini(image_bytes: bytes, filename: str) -> ExtractedDo
     )
     data = json.loads(response.text)
     data["filename"] = filename
+    data["page_number"] = page_number
     return ExtractedDocument.model_validate(data)
 
 
-async def _extract_with_openai(image_bytes: bytes, filename: str) -> ExtractedDocument:
+async def _extract_with_openai(image_bytes: bytes, filename: str, page_number: int) -> ExtractedDocument:
     from openai import AsyncOpenAI
 
     client = AsyncOpenAI(api_key=settings.openai_api_key)
@@ -122,36 +139,39 @@ async def _extract_with_openai(image_bytes: bytes, filename: str) -> ExtractedDo
     )
     data = json.loads(resp.choices[0].message.content or "{}")
     data["filename"] = filename
+    data["page_number"] = page_number
     return ExtractedDocument.model_validate(data)
 
 
 async def extract_documents(file_paths: list[Path]) -> tuple[list[ExtractedDocument], bool]:
-    """Extract structured data from all claim files and detect duplicate pages/bills."""
+    """Extract structured data from all claim files and detect within-claim duplicate pages."""
     seen_sha: set[str] = set()
     seen_dhashes: list[str] = []
     duplicate_detected = False
     docs: list[ExtractedDocument] = []
 
     for path in file_paths:
-        pages = _render_file_to_png_bytes(path)
+        pages = render_file_to_png_bytes(path)
         for idx, png_bytes in enumerate(pages):
+            page_num = idx + 1
             sha = hashlib.sha256(png_bytes).hexdigest()
-            dh = _dhash(png_bytes)
-            if sha in seen_sha or any(_hamming(dh, prev) <= 4 for prev in seen_dhashes):
+            dh = compute_dhash(png_bytes)
+            if sha in seen_sha or any(hamming_distance(dh, prev) <= 4 for prev in seen_dhashes):
                 duplicate_detected = True
                 continue
             seen_sha.add(sha)
             seen_dhashes.append(dh)
 
-            label = f"{path.name}#p{idx + 1}" if len(pages) > 1 else path.name
             if settings.llm_provider.lower() == "openai":
                 if not settings.openai_api_key:
                     raise RuntimeError("OPENAI_API_KEY is not configured")
-                doc = await _extract_with_openai(png_bytes, label)
+                doc = await _extract_with_openai(png_bytes, path.name, page_num)
             else:
                 if not settings.gemini_api_key:
                     raise RuntimeError("GEMINI_API_KEY is not configured")
-                doc = await _extract_with_gemini(png_bytes, label)
+                doc = await _extract_with_gemini(png_bytes, path.name, page_num)
+            doc.sha256_hash = sha
+            doc.phash = dh
             docs.append(doc)
 
     return docs, duplicate_detected

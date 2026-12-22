@@ -1,0 +1,156 @@
+import asyncio
+import tempfile
+from datetime import datetime, timezone
+from pathlib import Path
+
+from sqlalchemy.orm import Session
+
+from app.config import settings
+from app.db.models import AuditLog, Claim, DocumentPage, LineItemRecord
+from app.db.session import SessionLocal
+from app.models import ClaimResult
+from app.services.ingestion import download_claim_files, extract_documents, hamming_distance
+from app.services.rules_engine import adjudicate_claim
+from app.services.soap_adapter import soap_client
+
+
+def _check_cross_claim_duplicates(db: Session, claim_id: str, docs) -> bool:
+    prior_pages = db.query(DocumentPage).filter(DocumentPage.claim_id != claim_id).all()
+    prior_shas = {p.sha256_hash for p in prior_pages if p.sha256_hash}
+    prior_phashes = [p.phash for p in prior_pages if p.phash]
+
+    for d in docs:
+        if d.sha256_hash and d.sha256_hash in prior_shas:
+            return True
+        if d.phash and any(hamming_distance(d.phash, prev) <= 6 for prev in prior_phashes):
+            return True
+    return False
+
+
+async def run_claim_pipeline(claim_id: str, policy_number: str, file_paths: list[Path], db: Session) -> ClaimResult:
+    claim = db.get(Claim, claim_id)
+    if claim:
+        claim.status = "processing"
+        claim.progress_pct = 15
+        db.commit()
+
+    policy_task = asyncio.create_task(soap_client.get_policy(policy_number))
+    docs_task = asyncio.create_task(extract_documents(file_paths))
+    policy, (docs, within_dup) = await asyncio.gather(policy_task, docs_task)
+
+    cross_dup = _check_cross_claim_duplicates(db, claim_id, docs)
+    duplicate_files = within_dup or cross_dup
+
+    result = adjudicate_claim(policy=policy, docs=docs, duplicate_files=duplicate_files)
+
+    if claim:
+        # Clear prior pages/line items if re-running same claim_id
+        db.query(DocumentPage).filter(DocumentPage.claim_id == claim_id).delete()
+        db.query(LineItemRecord).filter(LineItemRecord.claim_id == claim_id).delete()
+
+        for d in docs:
+            db.add(
+                DocumentPage(
+                    claim_id=claim_id,
+                    filename=d.filename,
+                    page_number=d.page_number,
+                    doc_type=d.doc_type,
+                    sha256_hash=d.sha256_hash or "",
+                    phash=d.phash or "",
+                    raw_ocr_json=d.model_dump(),
+                )
+            )
+            for item in d.line_items:
+                db.add(
+                    LineItemRecord(
+                        claim_id=claim_id,
+                        description=item.description,
+                        category=item.category,
+                        billed_amount=item.amount,
+                        payable_amount=0.0 if item.category == "non_payable" else item.amount,
+                        source_file=d.filename,
+                        source_page=d.page_number,
+                    )
+                )
+
+        claim.policy_type = policy.plan
+        claim.status = "ready"
+        claim.progress_pct = 100
+        claim.decision = result.decision
+        claim.payable_amount = result.payable_amount
+        claim.total_billed = result.fields.total_billed
+        claim.extracted_fields = result.fields.model_dump()
+        claim.fraud_flags = result.fraud_flags
+        claim.policy_citations = result.policy_clauses
+        claim.reason = result.reason
+        claim.completed_at = datetime.now(timezone.utc)
+
+        db.add(
+            AuditLog(
+                claim_id=claim_id,
+                actor_type="system",
+                actor_id="sh-copilot",
+                action="adjudicated",
+                new_state=result.model_dump(),
+                reason=result.reason,
+            )
+        )
+        db.commit()
+
+    if settings.submit_to_core:
+        idem_key = f"{claim_id}:v1"
+        await soap_client.submit_claim_decision(
+            claim_id=claim_id,
+            decision=result.decision,
+            payable_amount=result.payable_amount,
+            remarks=result.reason,
+            request_id=idem_key,
+        )
+        if claim:
+            claim.soap_sync_status = "synced"
+            claim.soap_idempotency_key = idem_key
+            db.commit()
+
+    return result
+
+
+async def run_claim_from_urls_job(claim_id: str, policy_number: str, file_urls: list[str]) -> None:
+    db = SessionLocal()
+    try:
+        with tempfile.TemporaryDirectory(prefix=f"claim_{claim_id}_") as tmp:
+            paths = await download_claim_files(file_urls, Path(tmp))
+            await run_claim_pipeline(claim_id, policy_number, paths, db)
+    except Exception as exc:
+        claim = db.get(Claim, claim_id)
+        if claim:
+            claim.status = "failed"
+            claim.error = str(exc)
+            db.add(
+                AuditLog(
+                    claim_id=claim_id,
+                    actor_type="system",
+                    actor_id="sh-copilot",
+                    action="failed",
+                    reason=str(exc),
+                )
+            )
+            db.commit()
+    finally:
+        db.close()
+
+
+def get_celery_task():
+    from app.workers.celery_app import celery_app
+
+    @celery_app.task(name="app.workers.tasks.process_claim_task", bind=True, autoretry_for=(Exception,), retry_backoff=True, max_retries=3)
+    def process_claim_task(self, claim_id: str, policy_number: str, file_urls: list[str]) -> dict:
+        asyncio.run(run_claim_from_urls_job(claim_id, policy_number, file_urls))
+        return {"claim_id": claim_id, "status": "done"}
+
+    return process_claim_task
+
+
+if settings.task_mode == "celery":
+    process_claim_task = get_celery_task()
+else:
+    process_claim_task = None

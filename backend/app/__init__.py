@@ -1,0 +1,1 @@
+"""SH-Copilot backend package."""

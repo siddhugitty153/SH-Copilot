@@ -1,7 +1,6 @@
 from typing import Literal, Optional
 from pydantic import BaseModel, Field
 
-
 DecisionType = Literal["approve", "partial", "reject", "query"]
 JobStatusType = Literal["queued", "processing", "ready", "failed"]
 
@@ -38,6 +37,7 @@ class LineItem(BaseModel):
 
 class ExtractedDocument(BaseModel):
     filename: str
+    page_number: int = 1
     doc_type: Literal[
         "final_bill",
         "discharge_summary",
@@ -64,6 +64,8 @@ class ExtractedDocument(BaseModel):
     stated_total: Optional[float] = None
     line_items: list[LineItem] = Field(default_factory=list)
     tampering_notes: Optional[str] = None
+    sha256_hash: Optional[str] = None
+    phash: Optional[str] = None
 
 
 class ClaimFields(BaseModel):

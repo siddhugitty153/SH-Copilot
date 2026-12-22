@@ -6,6 +6,10 @@ class Settings(BaseSettings):
 
     enable_eval_hook: bool = True
 
+    database_url: str = "sqlite:///./sh_copilot.db"
+    redis_url: str = "redis://localhost:6379/0"
+    task_mode: str = "inline"  # "inline" (asyncio) or "celery"
+
     soap_endpoint: str = "https://d1zpa9eaxy19y4.cloudfront.net/core"
     soap_username: str = "sandbox"
     soap_password: str = "starr-sandbox"

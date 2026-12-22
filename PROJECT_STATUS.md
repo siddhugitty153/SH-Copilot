@@ -37,8 +37,8 @@
 | Phase | Description | Status | Notes |
 |---|---|---|---|
 | **Phase 0** | Repo init, data audit, SOAP discovery | **Done** | Repo created & pushed (`84d5627`); SOAP `GetPolicy` verified live; 3 policy PDFs & `gold_set_20.json` audited. |
-| **Phase 1** | `backend/` + `frontend/` + `docker-compose.yml` + Postgres/Redis/Celery + `/api/eval/claims` | **Next** | Restructure current `app/` into `backend/app/` and wire Postgres, Redis, Celery, and eval hook. |
-| **Phase 2** | M2 Async Ingestion, PyMuPDF + VLM OCR, SHA/pHash hashing | **Pending** | Needs `GEMINI_API_KEY` (or `OPENAI_API_KEY`) in `.env` for live OCR testing. |
+| **Phase 1** | `backend/` + `frontend/` + `docker-compose.yml` + Postgres/Redis/Celery + `/api/eval/claims` | **Done** | Restructured into `backend/` + `frontend/`; added SQLAlchemy models (`Claim`, `DocumentPage`, `LineItemRecord`, `AuditLog`), `docker-compose.yml`, Celery task wrapper (with local `inline` fallback), and `test_phase1.py` (3/3 passing). |
+| **Phase 2** | M2 Async Ingestion, PyMuPDF + VLM OCR, SHA/pHash hashing | **Next** | Needs `GEMINI_API_KEY` (or `OPENAI_API_KEY`) in `.env` for live OCR testing & `eval_gold.py` run. |
 | **Phase 3** | M3 Hybrid Adjudication (Registry + FAISS RAG) & M4 Fraud Engine | **Pending** | Incorporate `gold_set_20.json` calibration (`approve` w/ 5.1, `query` w/ payable). |
 | **Phase 4** | M7 Scope Change (Dec 23, 10:00 AM IST) + `run_evals.py` (G1) | **Pending** | Lock accuracy on 20-claim gold set and document M7 diff in `CHANGELOG.md`. |
 | **Phase 5** | M6 Resilient SOAP Adapter + G2 Append-Only Audit Trail + Claim Chat | **Pending** | Redis session token cache, auto re-auth, idempotency keys. |
@@ -52,7 +52,8 @@
 - **[2026-12-21]** Probed SOAP sandbox (`/?wsdl`) and verified live `Login` + `GetPolicy('STH2400074')`.
 - **[2026-12-21]** Initialized `e:\Acciojiobs\SH-Copilot` git repo, created initial FastAPI + SOAP + adjudicator + extractor scaffold, and pushed commit `84d5627` to `https://github.com/siddhugitty153/SH-Copilot`.
 - **[2026-12-21]** Created `PROJECT_STATUS.md` as the persistent context tracker.
+- **[2026-12-22]** Completed **Phase 1**: restructured repo into `backend/`, `frontend/`, `docker-compose.yml`; implemented SQLAlchemy DB models (`Claim`, `DocumentPage`, `LineItemRecord`, `AuditLog`), Celery + inline async worker pipeline, cross-claim hash duplicate check, and `backend/tests/test_phase1.py` (3/3 tests passing).
 
 ## 5. Immediate Next Step
-1. Restructure `e:\Acciojiobs\SH-Copilot` into the master plan's layout (`backend/`, `frontend/`, `docker-compose.yml`, `scripts/`) and implement **Phase 1** (PostgreSQL + Redis + Celery + `/api/eval/claims` hook).
+1. Start **Phase 2 (M2)**: add `GEMINI_API_KEY` (or `OPENAI_API_KEY`) to `.env`, run `scripts/eval_gold.py` on the first 5–20 claims, and tune OCR/handwriting extraction & fraud detection.
 2. Update `PROJECT_STATUS.md` and commit/push.
