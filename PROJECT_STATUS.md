@@ -41,7 +41,7 @@
 | **Phase 2** | M2 Async Ingestion, PyMuPDF + VLM OCR, SHA/pHash hashing | **Done (5/5 Gold Smoke)** | Configured `gemini-3.5-flash-lite` + 503/429 retries, SOAP `BUSY` retry, 95% approve threshold; `eval_gold.py 5` scored **5/5 decision** & **5/5 exact payable**. |
 | **Phase 3** | M3 Hybrid Adjudication (`policy_rules.json`, `policy_rag.py`) & M4 Fraud Engine (`fraud.py`) | **Done** | Added `policy_rules.json`, PDF clause indexer `policy_rag.py`, `fraud.py` (fuzzy name/age, cross-claim bill fingerprint, dates, totals), line-item breakdown, and `test_phase3.py` (7/7 tests passing). |
 | **Phase 4** | M7 Scope Change (Dec 23, 10:00 AM IST) + `run_evals.py` (G1) | **Pending** | Lock accuracy on 20-claim gold set and document M7 diff in `CHANGELOG.md`. |
-| **Phase 5** | M6 Resilient SOAP Adapter + G2 Append-Only Audit Trail + Claim Chat | **Pending** | Redis session token cache, auto re-auth, idempotency keys. |
+| **Phase 5** | M6 Resilient SOAP Adapter + G2 Append-Only Audit Trail + Claim Chat | **Done** | Added Redis-backed SOAP session cache + `GetClaimStatus`, Officer APIs (`GET /api/claims`, `GET /api/claims/{id}`, `POST /api/claims/{id}/decision`, `POST /api/claims/{id}/chat`), CORS, and `test_phase5.py` (8/8 tests passing). |
 | **Phase 6** | M5 Next.js Officer Workbench UI (split-screen + source-page linking) | **Pending** | Queue view, claim detail, override reason logging. |
 | **Phase 7** | Live India Deployment (HTTPS), M1 Docs, Smoke Test | **Pending** | `ARCHITECTURE_AND_ROLLOUT.md`, live `run_evals.py` verification. |
 
@@ -54,8 +54,10 @@
 - **[2026-12-22]** Completed **Phase 1**: restructured repo into `backend/`, `frontend/`, `docker-compose.yml`; implemented SQLAlchemy DB models (`Claim`, `DocumentPage`, `LineItemRecord`, `AuditLog`), Celery + inline async worker pipeline, cross-claim hash duplicate check, and `backend/tests/test_phase1.py` (3/3 tests passing).
 - **[2026-12-22]** Completed **Phase 3**: added `policy_rules.json`, `policy_rag.py` (exact clause + page + quote citations from policy PDFs), `fraud.py` (duplicate bill fingerprint/hash, impossible dates, total mismatch, fuzzy name/age mismatch), per-line-item breakdown in `rules_engine.py`, and `backend/tests/test_phase3.py` (7/7 total tests passing).
 - **[2026-12-22]** Completed **Phase 2**: configured `.env` with `gemini-3.5-flash-lite`, added exponential-backoff retries for Gemini `503`/`429` and SOAP `BUSY`, calibrated 95% `approve` threshold from `CLM002`, and verified `scripts/eval_gold.py 5` (**5/5 decision, 5/5 exact payable**).
+- **[2026-12-22]** Created `WORK_SUMMARY.md` documenting completed phases, architecture, and benchmarks.
+- **[2026-12-22]** Completed **Phase 5**: added Redis SOAP session cache + `GetClaimStatus` in `soap_adapter.py`, grounded `chat.py`, Officer Queue/Detail/Override/Chat APIs in `main.py`, and `backend/tests/test_phase5.py` (8/8 total tests passing).
 
 ## 5. Immediate Next Step
-1. Start **Phase 5** (M6 SOAP Redis session cache + `GetClaimStatus` reconciliation + Officer APIs & grounded claim chat) or **Phase 6** (M5 Next.js Officer Workbench).
+1. Start **Phase 6** (M5 Next.js Officer Workbench UI in `frontend/`).
 2. Run full 20-claim `eval_gold.py 20` / `run_evals.py` alongside **Phase 4 (M7)** on Dec 23.
 3. Update `PROJECT_STATUS.md` and commit/push.

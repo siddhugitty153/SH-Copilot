@@ -1,5 +1,6 @@
 import asyncio
 import html
+import json
 import time
 import xml.etree.ElementTree as ET
 from typing import Optional
@@ -10,6 +11,7 @@ from app.config import settings
 from app.models import PolicyInfo
 
 NS = "http://starrhealth.example/core/v1"
+REDIS_SESSION_KEY = "sh_copilot:soap_session"
 
 
 class SoapFaultError(Exception):
@@ -20,13 +22,59 @@ class SoapFaultError(Exception):
 
 
 class StarrSoapClient:
-    """Async SOAP 1.1 client for Starr Health Core with session & retry handling."""
+    """Async SOAP 1.1 client for Starr Health Core with Redis/memory session cache & retry handling."""
 
     def __init__(self) -> None:
         self._token: Optional[str] = None
         self._token_created_at: float = 0.0
         self._call_count: int = 0
         self._lock = asyncio.Lock()
+        self._redis = None
+
+    def _get_redis(self):
+        if settings.task_mode != "celery":
+            return None
+        if self._redis is None:
+            try:
+                import redis  # type: ignore
+
+                self._redis = redis.from_url(settings.redis_url, decode_responses=True)
+            except Exception:
+                self._redis = False
+        return self._redis if self._redis is not False else None
+
+    def _load_cached_session(self) -> Optional[str]:
+        r = self._get_redis()
+        if r is not None:
+            try:
+                raw = r.get(REDIS_SESSION_KEY)
+                if raw:
+                    data = json.loads(raw)
+                    if (time.time() - data["created_at"]) < 240 and data["calls"] < 22:
+                        data["calls"] += 1
+                        r.setex(REDIS_SESSION_KEY, 270, json.dumps(data))
+                        return data["token"]
+            except Exception:
+                pass
+        if self._token and (time.monotonic() - self._token_created_at) < 240 and self._call_count < 22:
+            self._call_count += 1
+            return self._token
+        return None
+
+    def _save_cached_session(self, token: str) -> None:
+        self._token = token
+        self._token_created_at = time.monotonic()
+        self._call_count = 1
+        r = self._get_redis()
+        if r is not None:
+            try:
+                r.setex(
+                    REDIS_SESSION_KEY,
+                    270,
+                    json.dumps({"token": token, "created_at": time.time(), "calls": 1}),
+                )
+            except Exception:
+                pass
 
     def _build_envelope(self, operation: str, body_xml: str) -> str:
         return (
@@ -73,21 +121,21 @@ class StarrSoapClient:
 
     async def _ensure_session(self, force_refresh: bool = False) -> str:
         async with self._lock:
-            expired = (time.monotonic() - self._token_created_at) > 240 or self._call_count >= 22
-            if self._token is None or force_refresh or expired:
-                body = (
-                    f"<v1:Username>{html.escape(settings.soap_username)}</v1:Username>"
-                    f"<v1:Password>{html.escape(settings.soap_password)}</v1:Password>"
-                )
-                root = await self._post_soap("Login", body)
-                token = self._find_text(root, "SessionToken")
-                if not token:
-                    raise RuntimeError("SOAP Login succeeded but SessionToken missing")
-                self._token = token
-                self._token_created_at = time.monotonic()
-                self._call_count = 0
-            self._call_count += 1
-            return self._token
+            if not force_refresh:
+                cached = self._load_cached_session()
+                if cached:
+                    return cached
+
+            body = (
+                f"<v1:Username>{html.escape(settings.soap_username)}</v1:Username>"
+                f"<v1:Password>{html.escape(settings.soap_password)}</v1:Password>"
+            )
+            root = await self._post_soap("Login", body)
+            token = self._find_text(root, "SessionToken")
+            if not token:
+                raise RuntimeError("SOAP Login succeeded but SessionToken missing")
+            self._save_cached_session(token)
+            return token
 
     async def _call_with_retry(self, operation: str, build_body) -> ET.Element:
         force_refresh = False
@@ -148,6 +196,20 @@ class StarrSoapClient:
         return {
             "reference_number": self._find_text(root, "ReferenceNumber"),
             "status": self._find_text(root, "Status"),
+        }
+
+    async def get_claim_status(self, claim_id: str) -> dict:
+        root = await self._call_with_retry(
+            "GetClaimStatus",
+            lambda tok: (
+                f"<v1:SessionToken>{html.escape(tok)}</v1:SessionToken>"
+                f"<v1:ClaimId>{html.escape(claim_id)}</v1:ClaimId>"
+            ),
+        )
+        return {
+            "status": self._find_text(root, "Status"),
+            "reference_number": self._find_text(root, "ReferenceNumber"),
+            "payable_amount": float(self._find_text(root, "PayableAmount", "0") or 0),
         }
 
 

@@ -100,3 +100,20 @@ class EvalStatusResponse(BaseModel):
     status: JobStatusType
     result: Optional[ClaimResult] = None
     error: Optional[str] = None
+
+
+class OfficerDecisionRequest(BaseModel):
+    decision: DecisionType
+    payable_amount: float
+    override_reason: Optional[str] = None
+    actor_id: str = "officer-1"
+    push_to_soap: bool = False
+
+
+class ClaimChatRequest(BaseModel):
+    question: str
+
+
+class ClaimChatResponse(BaseModel):
+    claim_id: str
+    answer: str
