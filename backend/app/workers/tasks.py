@@ -17,12 +17,12 @@ from app.services.soap_adapter import soap_client
 def _check_cross_claim_duplicates(db: Session, claim_id: str, docs) -> bool:
     prior_pages = db.query(DocumentPage).filter(DocumentPage.claim_id != claim_id).all()
     prior_shas = {p.sha256_hash for p in prior_pages if p.sha256_hash}
-    prior_phashes = [p.phash for p in prior_pages if p.phash]
+    prior_bill_phashes = [p.phash for p in prior_pages if p.phash and p.doc_type == "final_bill"]
 
     for d in docs:
         if d.sha256_hash and d.sha256_hash in prior_shas:
             return True
-        if d.phash and any(hamming_distance(d.phash, prev) <= 6 for prev in prior_phashes):
+        if d.doc_type == "final_bill" and d.phash and any(hamming_distance(d.phash, prev) <= 6 for prev in prior_bill_phashes):
             return True
     return False
 

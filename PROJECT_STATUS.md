@@ -57,6 +57,7 @@
 - **[2026-12-22]** Created `WORK_SUMMARY.md` documenting completed phases, architecture, and benchmarks.
 - **[2026-12-22]** Completed **Phase 5**: added Redis SOAP session cache + `GetClaimStatus` in `soap_adapter.py`, grounded `chat.py`, Officer Queue/Detail/Override/Chat APIs in `main.py`, and `backend/tests/test_phase5.py` (8/8 total tests passing).
 - **[2026-12-22]** Completed **Phase 6**: built Next.js Officer Workbench UI (`frontend/`), added `frontend/Dockerfile` + `docker-compose.yml` service, and verified `npm run build`.
+- **[2026-12-22]** Ran live concurrent E2E stress test (`scripts/stress_test.py`): `CLM008` (`query`, `43743`, `total_mismatch`) & `CLM016` (`query`, `40000`, `impossible_dates` + `duplicate_bill`) matched gold exactly, planted `CLM999_DUP` caught cross-claim `duplicate_bill`, Officer Chat cited exact clauses; fixed cross-claim pHash false positive on `member_id` templates in `tasks.py`.
 
 ## 5. Immediate Next Step
 1. Run full 20-claim `scripts/eval_gold.py 20` / `run_evals.py` and implement **Phase 4 (M7)** when the mid-week scope change unlocks (Dec 23, 10:00 AM IST).
