@@ -1,6 +1,8 @@
 # SH-Copilot — Detailed Work Summary
 
-**Repository:** https://github.com/siddhugitty153/SH-Copilot (`main` branch)  
+**Repository:** 
+
+ (`main` branch)  
 **Local Workspace:** `e:\Acciojiobs\SH-Copilot`  
 **Last Updated:** 2026-12-22  
 

@@ -52,10 +52,10 @@ async def run_claim_pipeline(claim_id: str, policy_number: str, file_paths: list
 
     policy_task = asyncio.create_task(soap_client.get_policy(policy_number))
     docs_task = asyncio.create_task(extract_documents(file_paths))
-    policy, (docs, within_dup) = await asyncio.gather(policy_task, docs_task)
+    policy, (docs, _within_dup) = await asyncio.gather(policy_task, docs_task)
 
     cross_dup = _check_cross_claim_duplicates(db, claim_id, docs)
-    duplicate_files = within_dup or cross_dup
+    duplicate_files = cross_dup
     prior_fps = _get_prior_bill_fingerprints(db, claim_id)
 
     result, line_breakdown, citations = adjudicate_claim_detailed(
