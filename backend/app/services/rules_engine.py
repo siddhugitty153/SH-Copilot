@@ -276,7 +276,9 @@ def adjudicate_claim_detailed(
         decision = "query"
     elif payable_rounded == 0:
         decision = "reject"
-    elif any(c in clauses for c in ("4.1", "4.3", "6.1", "1.3")):
+    elif any(c in clauses for c in ("4.1", "4.3", "6.1", "1.3")) or (
+        fields.total_billed > 0 and (payable_rounded / fields.total_billed) < 0.95
+    ):
         decision = "partial"
     else:
         decision = "approve"

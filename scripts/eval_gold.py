@@ -36,7 +36,8 @@ async def main(limit: int = 20) -> None:
             status = "PASS" if (dec_ok and amt_ok) else "DIFF"
             print(
                 f"[{status}] {cid}: pred=({result.decision}, {result.payable_amount}) "
-                f"gold=({expected['decision']}, {expected['payable_amount']}) flags={result.fraud_flags}"
+                f"gold=({expected['decision']}, {expected['payable_amount']}) flags={result.fraud_flags}",
+                flush=True,
             )
     finally:
         db.close()

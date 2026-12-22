@@ -1,3 +1,4 @@
+import asyncio
 import base64
 import hashlib
 import io
@@ -101,21 +102,32 @@ async def _extract_with_gemini(image_bytes: bytes, filename: str, page_number: i
     from google.genai import types
 
     client = genai.Client(api_key=settings.gemini_api_key)
-    response = await client.aio.models.generate_content(
-        model=settings.gemini_model,
-        contents=[
-            types.Part.from_bytes(data=image_bytes, mime_type="image/png"),
-            EXTRACTION_PROMPT,
-        ],
-        config=types.GenerateContentConfig(
-            response_mime_type="application/json",
-            temperature=0.0,
-        ),
-    )
-    data = json.loads(response.text)
-    data["filename"] = filename
-    data["page_number"] = page_number
-    return ExtractedDocument.model_validate(data)
+    last_exc: Exception | None = None
+    for attempt in range(4):
+        try:
+            response = await client.aio.models.generate_content(
+                model=settings.gemini_model,
+                contents=[
+                    types.Part.from_bytes(data=image_bytes, mime_type="image/png"),
+                    EXTRACTION_PROMPT,
+                ],
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    temperature=0.0,
+                ),
+            )
+            data = json.loads(response.text)
+            data["filename"] = filename
+            data["page_number"] = page_number
+            return ExtractedDocument.model_validate(data)
+        except Exception as exc:
+            last_exc = exc
+            msg = str(exc)
+            if any(code in msg for code in ("503", "429", "UNAVAILABLE", "RESOURCE_EXHAUSTED")) and attempt < 3:
+                await asyncio.sleep(2.0 * (2**attempt))
+                continue
+            raise
+    raise last_exc  # type: ignore[misc]
 
 
 async def _extract_with_openai(image_bytes: bytes, filename: str, page_number: int) -> ExtractedDocument:

@@ -91,17 +91,17 @@ class StarrSoapClient:
 
     async def _call_with_retry(self, operation: str, build_body) -> ET.Element:
         force_refresh = False
-        for attempt in range(4):
+        for attempt in range(6):
             token = await self._ensure_session(force_refresh=force_refresh)
             force_refresh = False
             try:
                 return await self._post_soap(operation, build_body(token))
             except SoapFaultError as exc:
                 upper = f"{exc.code} {exc.message}".upper()
-                if "SESSION_EXPIRED" in upper:
+                if "SESSION_EXPIRED" in upper or "EXPIRED" in upper:
                     force_refresh = True
                     continue
-                if "SYSTEM_BUSY" in upper and attempt < 3:
+                if ("SYSTEM_BUSY" in upper or "BUSY" in upper) and attempt < 5:
                     await asyncio.sleep(1.5 * (attempt + 1))
                     continue
                 raise
