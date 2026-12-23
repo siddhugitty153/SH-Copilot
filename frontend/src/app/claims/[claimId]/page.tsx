@@ -3,7 +3,14 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { askClaimChat, ClaimDetailResponse, fetchClaimDetail, submitOfficerDecision } from "@/lib/api";
+import { API_BASE, askClaimChat, ClaimDetailResponse, fetchClaimDetail, submitOfficerDecision } from "@/lib/api";
+
+const DECISION_STYLES: Record<string, string> = {
+  approve: "border-emerald-200 bg-emerald-50 text-emerald-900",
+  partial: "border-amber-200 bg-amber-50 text-amber-900",
+  query: "border-rose-200 bg-rose-50 text-rose-900",
+  reject: "border-slate-300 bg-slate-100 text-slate-900",
+};
 
 export default function ClaimDetailPage() {
   const { claimId } = useParams<{ claimId: string }>();
@@ -99,8 +106,25 @@ export default function ClaimDetailPage() {
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Left Pane: Adjudication, Line Items, Citations, Override, Audit, Chat */}
+        {/* Left Pane: Adjudication Rationale, Line Items, Citations, Override, Audit, Chat */}
         <div className="space-y-5 lg:col-span-7">
+          <div
+            className={`rounded-xl border p-4 ${
+              DECISION_STYLES[claim.decision || ""] || "border-slate-200 bg-white text-slate-900"
+            }`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-bold uppercase tracking-wide">
+                Adjudication Conclusion: {claim.decision || claim.status}
+              </span>
+              <span className="text-sm font-bold">
+                Payable ₹{(claim.payable_amount ?? 0).toLocaleString("en-IN")} of ₹
+                {(claim.total_billed ?? 0).toLocaleString("en-IN")}
+              </span>
+            </div>
+            <p className="mt-1.5 text-sm">{claim.reason || "No adjudication rationale recorded."}</p>
+          </div>
+
           <div className="rounded-xl border border-slate-200 bg-white p-4">
             <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
               <div>
@@ -276,11 +300,11 @@ export default function ClaimDetailPage() {
           </div>
         </div>
 
-        {/* Right Pane: Source Document / Page Inspector */}
+        {/* Right Pane: Supporting Document Viewer + Extracted OCR JSON */}
         <div className="lg:col-span-5">
-          <div className="sticky top-4 rounded-xl border border-slate-200 bg-white p-4">
-            <h2 className="mb-3 text-sm font-semibold">Extracted Document Pages ({pages.length})</h2>
-            <div className="mb-3 flex flex-wrap gap-1.5">
+          <div className="sticky top-4 space-y-3 rounded-xl border border-slate-200 bg-white p-4">
+            <h2 className="text-sm font-semibold">Supporting Documents ({pages.length} pages)</h2>
+            <div className="flex flex-wrap gap-1.5">
               {pages.map((p, idx) => (
                 <button
                   key={p.id}
@@ -297,11 +321,27 @@ export default function ClaimDetailPage() {
               ))}
             </div>
             {activePage ? (
-              <pre className="max-h-[70vh] overflow-auto rounded-lg bg-slate-900 p-3 text-xs text-slate-100">
-                {JSON.stringify(activePage.raw_ocr_json, null, 2)}
-              </pre>
+              <div className="space-y-3">
+                {activePage.image_url && (
+                  <div className="overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
+                    <img
+                      src={`${API_BASE}${activePage.image_url}`}
+                      alt={`${activePage.filename} page ${activePage.page_number}`}
+                      className="max-h-[55vh] w-full object-contain"
+                    />
+                  </div>
+                )}
+                <details className="rounded-lg border border-slate-200 bg-slate-50 p-2">
+                  <summary className="cursor-pointer text-xs font-medium text-slate-700">
+                    View Extracted OCR JSON
+                  </summary>
+                  <pre className="mt-2 max-h-[40vh] overflow-auto rounded bg-slate-900 p-3 text-xs text-slate-100">
+                    {JSON.stringify(activePage.raw_ocr_json, null, 2)}
+                  </pre>
+                </details>
+              </div>
             ) : (
-              <p className="text-xs text-slate-500">No extracted pages stored for this claim.</p>
+              <p className="text-xs text-slate-500">No supporting documents stored for this claim.</p>
             )}
           </div>
         </div>

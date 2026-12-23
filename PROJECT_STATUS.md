@@ -61,7 +61,8 @@
 - **[2026-12-22]** Built `scripts/run_evals.py` (G1) and ran full 20-claim benchmark (`eval_report.json`, `eval_report.md`): **20/20 payable (±₹1, MAE ₹0.1)**, **18/20 decision** (Name 20/20, Adm 20/20, Dis 19/20). Fixed the only 2 diffs (`CLM007`, `CLM019`) where within-claim duplicate scan pages were being flagged as `duplicate_bill` instead of silently deduplicated.
 - **[2026-12-23]** Switched `ingestion.py` to single-call multi-page batching (150 DPI, up to 8 pages/call) + stronger `429` backoff and re-ran `scripts/run_evals.py 20`: **20/20 decision (100%), 20/20 payable (100%, MAE ₹0.10)**, cutting total 20-claim runtime from 11m31s to 5m23s.
 - **[2026-12-23]** Added `GetPolicy` memory/Redis cache + `0.5s` SOAP `BUSY` backoff in `soap_adapter.py`, JPEG (q=85) rendering + `retryDelay` parsing in `ingestion.py`.
-- **[2026-12-23]** Re-ran `scripts/run_evals.py 20` after latency optimizations: **20/20 decision (100%), 20/20 payable (100%, MAE ₹0.10)**, total runtime **3m12s** (avg **9.6s/claim**, down from 34.45s/claim).
+- **[2026-12-23]** Re-ran `scripts/run_evals.py 20` after latency optimizations: **20/20 decision (100%), 20/20 payable (100%, MAE ₹0.10)**, total runtime **3m12s** (avg **9.51s/claim**, down from 34.45s/claim).
+- **[2026-12-23]** Added supporting document image storage & serving (`GET /api/claims/{claim_id}/pages/{page_id}/image`), **Adjudication Conclusion & Rationale** banner, and side-by-side **Supporting Document Image Viewer** in `frontend/`; verified `pytest` (8/8) & `npm run build`.
 
 ## 5. Immediate Next Step
 1. Run full 20-claim `scripts/eval_gold.py 20` / `run_evals.py` and implement **Phase 4 (M7)** when the mid-week scope change unlocks (Dec 23, 10:00 AM IST).

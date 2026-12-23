@@ -1,8 +1,10 @@
 import asyncio
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
 from app.config import settings
@@ -112,6 +114,7 @@ async def get_claim_detail(claim_id: str, db: Session = Depends(get_db)) -> dict
                 "filename": p.filename,
                 "page_number": p.page_number,
                 "doc_type": p.doc_type,
+                "image_url": f"/api/claims/{claim_id}/pages/{p.id}/image",
                 "raw_ocr_json": p.raw_ocr_json or {},
             }
             for p in pages
@@ -144,6 +147,17 @@ async def get_claim_detail(claim_id: str, db: Session = Depends(get_db)) -> dict
             for log in audit_logs
         ],
     }
+
+
+@app.get("/api/claims/{claim_id}/pages/{page_id}/image")
+async def get_claim_page_image(claim_id: str, page_id: int, db: Session = Depends(get_db)):
+    page = db.query(DocumentPage).filter(DocumentPage.id == page_id, DocumentPage.claim_id == claim_id).first()
+    if page is None:
+        raise HTTPException(status_code=404, detail="Page not found")
+    img_path = Path(settings.pages_dir) / claim_id / f"{Path(page.filename).name}_p{page.page_number}.jpg"
+    if not img_path.exists():
+        raise HTTPException(status_code=404, detail="Page image not stored on disk")
+    return FileResponse(img_path, media_type="image/jpeg")
 
 
 @app.post("/api/claims/{claim_id}/decision")

@@ -1,4 +1,4 @@
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+export const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 export interface ClaimSummary {
   claim_id: string;
@@ -38,6 +38,7 @@ export interface ClaimDetailResponse {
     filename: string;
     page_number: number;
     doc_type: string;
+    image_url?: string;
     raw_ocr_json: Record<string, unknown>;
   }>;
   line_items: Array<{

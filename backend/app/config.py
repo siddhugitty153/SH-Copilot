@@ -22,6 +22,7 @@ class Settings(BaseSettings):
     openai_model: str = "gpt-4o-mini"
 
     submit_to_core: bool = False
+    pages_dir: str = "./stored_pages"
 
 
 settings = Settings()

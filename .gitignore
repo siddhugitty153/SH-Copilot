@@ -8,6 +8,7 @@ venv/
 *.db
 *.sqlite3
 tmp_claims/
+stored_pages/
 data/
 node_modules/
 .next/
