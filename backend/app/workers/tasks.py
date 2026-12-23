@@ -45,10 +45,13 @@ def _get_prior_bill_fingerprints(db: Session, claim_id: str) -> set[tuple[str, s
 
 async def run_claim_pipeline(claim_id: str, policy_number: str, file_paths: list[Path], db: Session) -> ClaimResult:
     claim = db.get(Claim, claim_id)
-    if claim:
+    if claim is None:
+        claim = Claim(claim_id=claim_id, policy_number=policy_number, status="processing", progress_pct=15)
+        db.add(claim)
+    else:
         claim.status = "processing"
         claim.progress_pct = 15
-        db.commit()
+    db.commit()
 
     policy_task = asyncio.create_task(soap_client.get_policy(policy_number))
     docs_task = asyncio.create_task(extract_documents(file_paths))
