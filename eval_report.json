@@ -1,12 +1,12 @@
 {
   "total_claims": 20,
-  "decision_accuracy": "18/20",
+  "decision_accuracy": "20/20",
   "payable_accuracy": "20/20",
   "payable_mae_inr": 0.1,
   "patient_name_accuracy": "20/20",
   "admission_date_accuracy": "20/20",
   "discharge_date_accuracy": "19/20",
-  "avg_latency_sec": 34.45,
+  "avg_latency_sec": 16.05,
   "results": [
     {
       "claim_id": "CLM001",
@@ -21,7 +21,7 @@
       "adm_ok": true,
       "dis_ok": true,
       "fraud_flags": [],
-      "latency_sec": 47.59
+      "latency_sec": 11.75
     },
     {
       "claim_id": "CLM002",
@@ -36,7 +36,7 @@
       "adm_ok": true,
       "dis_ok": true,
       "fraud_flags": [],
-      "latency_sec": 55.83
+      "latency_sec": 6.41
     },
     {
       "claim_id": "CLM003",
@@ -51,7 +51,7 @@
       "adm_ok": true,
       "dis_ok": true,
       "fraud_flags": [],
-      "latency_sec": 26.96
+      "latency_sec": 16.97
     },
     {
       "claim_id": "CLM004",
@@ -66,7 +66,7 @@
       "adm_ok": true,
       "dis_ok": true,
       "fraud_flags": [],
-      "latency_sec": 18.99
+      "latency_sec": 5.84
     },
     {
       "claim_id": "CLM005",
@@ -81,7 +81,7 @@
       "adm_ok": true,
       "dis_ok": true,
       "fraud_flags": [],
-      "latency_sec": 35.97
+      "latency_sec": 45.37
     },
     {
       "claim_id": "CLM006",
@@ -96,13 +96,13 @@
       "adm_ok": true,
       "dis_ok": true,
       "fraud_flags": [],
-      "latency_sec": 14.7
+      "latency_sec": 14.98
     },
     {
       "claim_id": "CLM007",
-      "pred_decision": "query",
+      "pred_decision": "approve",
       "gold_decision": "approve",
-      "decision_ok": false,
+      "decision_ok": true,
       "pred_payable": 83900.0,
       "gold_payable": 83900,
       "payable_ok": true,
@@ -110,10 +110,8 @@
       "name_ok": true,
       "adm_ok": true,
       "dis_ok": true,
-      "fraud_flags": [
-        "duplicate_bill"
-      ],
-      "latency_sec": 24.45
+      "fraud_flags": [],
+      "latency_sec": 6.13
     },
     {
       "claim_id": "CLM008",
@@ -130,7 +128,7 @@
       "fraud_flags": [
         "total_mismatch"
       ],
-      "latency_sec": 23.18
+      "latency_sec": 6.44
     },
     {
       "claim_id": "CLM009",
@@ -145,7 +143,7 @@
       "adm_ok": true,
       "dis_ok": true,
       "fraud_flags": [],
-      "latency_sec": 36.03
+      "latency_sec": 15.93
     },
     {
       "claim_id": "CLM010",
@@ -160,7 +158,7 @@
       "adm_ok": true,
       "dis_ok": true,
       "fraud_flags": [],
-      "latency_sec": 35.7
+      "latency_sec": 6.92
     },
     {
       "claim_id": "CLM011",
@@ -175,7 +173,7 @@
       "adm_ok": true,
       "dis_ok": true,
       "fraud_flags": [],
-      "latency_sec": 35.52
+      "latency_sec": 32.7
     },
     {
       "claim_id": "CLM012",
@@ -190,7 +188,7 @@
       "adm_ok": true,
       "dis_ok": true,
       "fraud_flags": [],
-      "latency_sec": 35.1
+      "latency_sec": 47.67
     },
     {
       "claim_id": "CLM013",
@@ -205,7 +203,7 @@
       "adm_ok": true,
       "dis_ok": true,
       "fraud_flags": [],
-      "latency_sec": 36.95
+      "latency_sec": 8.38
     },
     {
       "claim_id": "CLM014",
@@ -220,7 +218,7 @@
       "adm_ok": true,
       "dis_ok": true,
       "fraud_flags": [],
-      "latency_sec": 36.04
+      "latency_sec": 7.6
     },
     {
       "claim_id": "CLM015",
@@ -235,7 +233,7 @@
       "adm_ok": true,
       "dis_ok": true,
       "fraud_flags": [],
-      "latency_sec": 36.46
+      "latency_sec": 19.49
     },
     {
       "claim_id": "CLM016",
@@ -252,7 +250,7 @@
       "fraud_flags": [
         "impossible_dates"
       ],
-      "latency_sec": 49.55
+      "latency_sec": 9.21
     },
     {
       "claim_id": "CLM017",
@@ -267,7 +265,7 @@
       "adm_ok": true,
       "dis_ok": true,
       "fraud_flags": [],
-      "latency_sec": 37.42
+      "latency_sec": 8.5
     },
     {
       "claim_id": "CLM018",
@@ -282,13 +280,13 @@
       "adm_ok": true,
       "dis_ok": true,
       "fraud_flags": [],
-      "latency_sec": 20.55
+      "latency_sec": 28.18
     },
     {
       "claim_id": "CLM019",
-      "pred_decision": "query",
+      "pred_decision": "partial",
       "gold_decision": "partial",
-      "decision_ok": false,
+      "decision_ok": true,
       "pred_payable": 33522.0,
       "gold_payable": 33522,
       "payable_ok": true,
@@ -296,10 +294,8 @@
       "name_ok": true,
       "adm_ok": true,
       "dis_ok": true,
-      "fraud_flags": [
-        "duplicate_bill"
-      ],
-      "latency_sec": 43.37
+      "fraud_flags": [],
+      "latency_sec": 7.77
     },
     {
       "claim_id": "CLM020",
@@ -314,7 +310,7 @@
       "adm_ok": true,
       "dis_ok": true,
       "fraud_flags": [],
-      "latency_sec": 38.62
+      "latency_sec": 14.82
     }
   ]
 }

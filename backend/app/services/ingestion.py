@@ -13,41 +13,45 @@ from PIL import Image, ImageOps
 from app.config import settings
 from app.models import ExtractedDocument
 
-EXTRACTION_PROMPT = """You are a medical insurance claims document parser.
-Analyze this claim document image and extract structured JSON matching this schema:
-{
-  "doc_type": "final_bill" | "discharge_summary" | "prescription" | "member_id" | "lab_report" | "other",
-  "patient_name": string or null,
-  "age": integer or null,
-  "gender": string or null,
-  "date_of_birth": "YYYY-MM-DD" or null,
-  "policy_number": string or null,
-  "admission_date": "YYYY-MM-DD" or null,
-  "discharge_date": "YYYY-MM-DD" or null,
-  "diagnosis": string or null,
-  "is_accident": boolean,
-  "is_day_care": boolean,
-  "treatment_outside_india": boolean,
-  "room_type": "normal" | "icu" | null,
-  "room_rent_per_day": number or null,
-  "room_days": integer or null,
-  "bill_number": string or null,
-  "stated_total": number or null,
-  "line_items": [
-    {
-      "description": string,
-      "category": "room_rent" | "nursing" | "doctor" | "surgeon" | "anaesthetist" | "ot" | "pharmacy" | "implants" | "consumables" | "diagnostics" | "non_payable" | "other",
-      "amount": number
-    }
-  ],
-  "tampering_notes": string or null
-}
+BATCH_EXTRACTION_PROMPT = """You are a medical insurance claims document parser.
+You are given {count} document page images in order (page_index 0 to {last_idx}).
+For EACH image, extract structured JSON matching this schema and return a JSON array of length {count} in the exact same order:
+[
+  {{
+    "page_index": integer (0-based),
+    "doc_type": "final_bill" | "discharge_summary" | "prescription" | "member_id" | "lab_report" | "other",
+    "patient_name": string or null,
+    "age": integer or null,
+    "gender": string or null,
+    "date_of_birth": "YYYY-MM-DD" or null,
+    "policy_number": string or null,
+    "admission_date": "YYYY-MM-DD" or null,
+    "discharge_date": "YYYY-MM-DD" or null,
+    "diagnosis": string or null,
+    "is_accident": boolean,
+    "is_day_care": boolean,
+    "treatment_outside_india": boolean,
+    "room_type": "normal" | "icu" | null,
+    "room_rent_per_day": number or null,
+    "room_days": integer or null,
+    "bill_number": string or null,
+    "stated_total": number or null,
+    "line_items": [
+      {{
+        "description": string,
+        "category": "room_rent" | "nursing" | "doctor" | "surgeon" | "anaesthetist" | "ot" | "pharmacy" | "implants" | "consumables" | "diagnostics" | "non_payable" | "other",
+        "amount": number
+      }}
+    ],
+    "tampering_notes": string or null
+  }}
+]
 
 Rules:
 - Categorize admission kit, toiletries, attendant charges, documentation charges, gloves, diet charges for attendant, telephone charges, and cosmetic charges as "non_payable".
 - Parse all dates as YYYY-MM-DD.
 - If you see signs of photo editing, mismatched fonts, overwritten numbers, or alteration, describe it briefly in "tampering_notes"; otherwise null.
-- Return ONLY valid JSON.
+- Return ONLY a valid JSON array.
 """
 
 
@@ -71,7 +75,7 @@ def render_file_to_png_bytes(path: Path) -> list[bytes]:
         doc = fitz.open(path)
         pages = []
         for page in doc:
-            pix = page.get_pixmap(dpi=200)
+            pix = page.get_pixmap(dpi=150)
             pages.append(pix.tobytes("png"))
         return pages
     with Image.open(path) as img:
@@ -97,34 +101,44 @@ def hamming_distance(a: str, b: str) -> int:
     return sum(c1 != c2 for c1, c2 in zip(a, b))
 
 
-async def _extract_with_gemini(image_bytes: bytes, filename: str, page_number: int) -> ExtractedDocument:
+async def _extract_batch_with_gemini(batch: list[tuple[bytes, str, int, str, str]]) -> list[ExtractedDocument]:
     from google import genai
     from google.genai import types
 
     client = genai.Client(api_key=settings.gemini_api_key)
+    parts = [types.Part.from_bytes(data=item[0], mime_type="image/png") for item in batch]
+    prompt = BATCH_EXTRACTION_PROMPT.format(count=len(batch), last_idx=len(batch) - 1)
+    parts.append(prompt)
+
     last_exc: Exception | None = None
-    for attempt in range(4):
+    for attempt in range(6):
         try:
             response = await client.aio.models.generate_content(
                 model=settings.gemini_model,
-                contents=[
-                    types.Part.from_bytes(data=image_bytes, mime_type="image/png"),
-                    EXTRACTION_PROMPT,
-                ],
+                contents=parts,
                 config=types.GenerateContentConfig(
                     response_mime_type="application/json",
                     temperature=0.0,
                 ),
             )
-            data = json.loads(response.text)
-            data["filename"] = filename
-            data["page_number"] = page_number
-            return ExtractedDocument.model_validate(data)
+            items = json.loads(response.text)
+            if isinstance(items, dict):
+                items = [items]
+            docs: list[ExtractedDocument] = []
+            for idx, item in enumerate(batch):
+                _, fname, pnum, sha, dh = item
+                raw = items[idx] if idx < len(items) else {}
+                raw["filename"] = fname
+                raw["page_number"] = pnum
+                raw["sha256_hash"] = sha
+                raw["phash"] = dh
+                docs.append(ExtractedDocument.model_validate(raw))
+            return docs
         except Exception as exc:
             last_exc = exc
             msg = str(exc)
-            if any(code in msg for code in ("503", "429", "UNAVAILABLE", "RESOURCE_EXHAUSTED")) and attempt < 3:
-                await asyncio.sleep(2.0 * (2**attempt))
+            if any(code in msg for code in ("503", "429", "UNAVAILABLE", "RESOURCE_EXHAUSTED")) and attempt < 5:
+                await asyncio.sleep(5.0 * (attempt + 1))
                 continue
             raise
     raise last_exc  # type: ignore[misc]
@@ -135,6 +149,7 @@ async def _extract_with_openai(image_bytes: bytes, filename: str, page_number: i
 
     client = AsyncOpenAI(api_key=settings.openai_api_key)
     b64 = base64.b64encode(image_bytes).decode("ascii")
+    prompt = BATCH_EXTRACTION_PROMPT.format(count=1, last_idx=0)
     resp = await client.chat.completions.create(
         model=settings.openai_model,
         temperature=0.0,
@@ -143,24 +158,25 @@ async def _extract_with_openai(image_bytes: bytes, filename: str, page_number: i
             {
                 "role": "user",
                 "content": [
-                    {"type": "text", "text": EXTRACTION_PROMPT},
+                    {"type": "text", "text": prompt},
                     {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64}"}},
                 ],
             }
         ],
     )
-    data = json.loads(resp.choices[0].message.content or "{}")
+    parsed = json.loads(resp.choices[0].message.content or "{}")
+    data = parsed[0] if isinstance(parsed, list) else parsed
     data["filename"] = filename
     data["page_number"] = page_number
     return ExtractedDocument.model_validate(data)
 
 
 async def extract_documents(file_paths: list[Path]) -> tuple[list[ExtractedDocument], bool]:
-    """Extract structured data from all claim files and detect within-claim duplicate pages."""
+    """Extract structured data in batches from all unique claim pages."""
     seen_sha: set[str] = set()
     seen_dhashes: list[str] = []
     duplicate_detected = False
-    docs: list[ExtractedDocument] = []
+    unique_pages: list[tuple[bytes, str, int, str, str]] = []
 
     for path in file_paths:
         pages = render_file_to_png_bytes(path)
@@ -173,17 +189,26 @@ async def extract_documents(file_paths: list[Path]) -> tuple[list[ExtractedDocum
                 continue
             seen_sha.add(sha)
             seen_dhashes.append(dh)
+            unique_pages.append((png_bytes, path.name, page_num, sha, dh))
 
-            if settings.llm_provider.lower() == "openai":
-                if not settings.openai_api_key:
-                    raise RuntimeError("OPENAI_API_KEY is not configured")
-                doc = await _extract_with_openai(png_bytes, path.name, page_num)
-            else:
-                if not settings.gemini_api_key:
-                    raise RuntimeError("GEMINI_API_KEY is not configured")
-                doc = await _extract_with_gemini(png_bytes, path.name, page_num)
+    if not unique_pages:
+        return [], duplicate_detected
+
+    docs: list[ExtractedDocument] = []
+    if settings.llm_provider.lower() == "openai":
+        if not settings.openai_api_key:
+            raise RuntimeError("OPENAI_API_KEY is not configured")
+        for png_bytes, fname, pnum, sha, dh in unique_pages:
+            doc = await _extract_with_openai(png_bytes, fname, pnum)
             doc.sha256_hash = sha
             doc.phash = dh
             docs.append(doc)
+    else:
+        if not settings.gemini_api_key:
+            raise RuntimeError("GEMINI_API_KEY is not configured")
+        batch_size = 8
+        for i in range(0, len(unique_pages), batch_size):
+            batch = unique_pages[i : i + batch_size]
+            docs.extend(await _extract_batch_with_gemini(batch))
 
     return docs, duplicate_detected
