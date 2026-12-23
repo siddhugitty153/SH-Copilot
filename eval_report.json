@@ -3,10 +3,10 @@
   "decision_accuracy": "20/20",
   "payable_accuracy": "20/20",
   "payable_mae_inr": 0.1,
-  "patient_name_accuracy": "20/20",
+  "patient_name_accuracy": "19/20",
   "admission_date_accuracy": "20/20",
   "discharge_date_accuracy": "19/20",
-  "avg_latency_sec": 16.05,
+  "avg_latency_sec": 9.51,
   "results": [
     {
       "claim_id": "CLM001",
@@ -21,7 +21,7 @@
       "adm_ok": true,
       "dis_ok": true,
       "fraud_flags": [],
-      "latency_sec": 11.75
+      "latency_sec": 9.88
     },
     {
       "claim_id": "CLM002",
@@ -36,7 +36,7 @@
       "adm_ok": true,
       "dis_ok": true,
       "fraud_flags": [],
-      "latency_sec": 6.41
+      "latency_sec": 8.16
     },
     {
       "claim_id": "CLM003",
@@ -51,7 +51,7 @@
       "adm_ok": true,
       "dis_ok": true,
       "fraud_flags": [],
-      "latency_sec": 16.97
+      "latency_sec": 6.72
     },
     {
       "claim_id": "CLM004",
@@ -66,7 +66,7 @@
       "adm_ok": true,
       "dis_ok": true,
       "fraud_flags": [],
-      "latency_sec": 5.84
+      "latency_sec": 11.44
     },
     {
       "claim_id": "CLM005",
@@ -81,7 +81,7 @@
       "adm_ok": true,
       "dis_ok": true,
       "fraud_flags": [],
-      "latency_sec": 45.37
+      "latency_sec": 13.43
     },
     {
       "claim_id": "CLM006",
@@ -96,7 +96,7 @@
       "adm_ok": true,
       "dis_ok": true,
       "fraud_flags": [],
-      "latency_sec": 14.98
+      "latency_sec": 8.49
     },
     {
       "claim_id": "CLM007",
@@ -107,11 +107,11 @@
       "gold_payable": 83900,
       "payable_ok": true,
       "abs_error": 0.0,
-      "name_ok": true,
+      "name_ok": false,
       "adm_ok": true,
       "dis_ok": true,
       "fraud_flags": [],
-      "latency_sec": 6.13
+      "latency_sec": 16.95
     },
     {
       "claim_id": "CLM008",
@@ -128,7 +128,7 @@
       "fraud_flags": [
         "total_mismatch"
       ],
-      "latency_sec": 6.44
+      "latency_sec": 7.09
     },
     {
       "claim_id": "CLM009",
@@ -143,7 +143,7 @@
       "adm_ok": true,
       "dis_ok": true,
       "fraud_flags": [],
-      "latency_sec": 15.93
+      "latency_sec": 6.92
     },
     {
       "claim_id": "CLM010",
@@ -158,7 +158,7 @@
       "adm_ok": true,
       "dis_ok": true,
       "fraud_flags": [],
-      "latency_sec": 6.92
+      "latency_sec": 6.41
     },
     {
       "claim_id": "CLM011",
@@ -173,7 +173,7 @@
       "adm_ok": true,
       "dis_ok": true,
       "fraud_flags": [],
-      "latency_sec": 32.7
+      "latency_sec": 14.06
     },
     {
       "claim_id": "CLM012",
@@ -188,7 +188,7 @@
       "adm_ok": true,
       "dis_ok": true,
       "fraud_flags": [],
-      "latency_sec": 47.67
+      "latency_sec": 10.13
     },
     {
       "claim_id": "CLM013",
@@ -203,7 +203,7 @@
       "adm_ok": true,
       "dis_ok": true,
       "fraud_flags": [],
-      "latency_sec": 8.38
+      "latency_sec": 7.94
     },
     {
       "claim_id": "CLM014",
@@ -218,7 +218,7 @@
       "adm_ok": true,
       "dis_ok": true,
       "fraud_flags": [],
-      "latency_sec": 7.6
+      "latency_sec": 6.8
     },
     {
       "claim_id": "CLM015",
@@ -233,7 +233,7 @@
       "adm_ok": true,
       "dis_ok": true,
       "fraud_flags": [],
-      "latency_sec": 19.49
+      "latency_sec": 8.11
     },
     {
       "claim_id": "CLM016",
@@ -250,7 +250,7 @@
       "fraud_flags": [
         "impossible_dates"
       ],
-      "latency_sec": 9.21
+      "latency_sec": 6.16
     },
     {
       "claim_id": "CLM017",
@@ -265,7 +265,7 @@
       "adm_ok": true,
       "dis_ok": true,
       "fraud_flags": [],
-      "latency_sec": 8.5
+      "latency_sec": 20.16
     },
     {
       "claim_id": "CLM018",
@@ -280,7 +280,7 @@
       "adm_ok": true,
       "dis_ok": true,
       "fraud_flags": [],
-      "latency_sec": 28.18
+      "latency_sec": 8.29
     },
     {
       "claim_id": "CLM019",
@@ -295,7 +295,7 @@
       "adm_ok": true,
       "dis_ok": true,
       "fraud_flags": [],
-      "latency_sec": 7.77
+      "latency_sec": 6.17
     },
     {
       "claim_id": "CLM020",
@@ -310,7 +310,7 @@
       "adm_ok": true,
       "dis_ok": true,
       "fraud_flags": [],
-      "latency_sec": 14.82
+      "latency_sec": 6.91
     }
   ]
 }
