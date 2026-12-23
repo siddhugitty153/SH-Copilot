@@ -30,6 +30,7 @@ class StarrSoapClient:
         self._call_count: int = 0
         self._lock = asyncio.Lock()
         self._redis = None
+        self._policy_cache: dict[str, tuple[float, PolicyInfo]] = {}
 
     def _get_redis(self):
         if settings.task_mode != "celery":
@@ -150,12 +151,28 @@ class StarrSoapClient:
                     force_refresh = True
                     continue
                 if ("SYSTEM_BUSY" in upper or "BUSY" in upper) and attempt < 5:
-                    await asyncio.sleep(1.5 * (attempt + 1))
+                    await asyncio.sleep(0.5 * (attempt + 1))
                     continue
                 raise
         raise RuntimeError(f"SOAP operation {operation} failed after retries")
 
     async def get_policy(self, policy_number: str) -> PolicyInfo:
+        now = time.monotonic()
+        cached = self._policy_cache.get(policy_number)
+        if cached and (now - cached[0]) < 600:
+            return cached[1]
+
+        r = self._get_redis()
+        if r is not None:
+            try:
+                raw = r.get(f"sh_copilot:policy:{policy_number}")
+                if raw:
+                    info = PolicyInfo.model_validate_json(raw)
+                    self._policy_cache[policy_number] = (now, info)
+                    return info
+            except Exception:
+                pass
+
         root = await self._call_with_retry(
             "GetPolicy",
             lambda tok: (
@@ -163,7 +180,7 @@ class StarrSoapClient:
                 f"<v1:PolicyNumber>{html.escape(policy_number)}</v1:PolicyNumber>"
             ),
         )
-        return PolicyInfo(
+        info = PolicyInfo(
             policy_number=self._find_text(root, "PolicyNumber", policy_number),
             plan=self._find_text(root, "Plan"),
             member_name=self._find_text(root, "MemberName"),
@@ -173,6 +190,13 @@ class StarrSoapClient:
             sum_insured=float(self._find_text(root, "SumInsured", "0") or 0),
             first_policy_start_date=self._find_text(root, "FirstPolicyStartDate"),
         )
+        self._policy_cache[policy_number] = (time.monotonic(), info)
+        if r is not None:
+            try:
+                r.setex(f"sh_copilot:policy:{policy_number}", 600, info.model_dump_json())
+            except Exception:
+                pass
+        return info
 
     async def submit_claim_decision(
         self,

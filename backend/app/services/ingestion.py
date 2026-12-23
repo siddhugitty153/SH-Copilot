@@ -3,6 +3,7 @@ import base64
 import hashlib
 import io
 import json
+import re
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -69,19 +70,22 @@ async def download_claim_files(urls: list[str], dest_dir: Path) -> list[Path]:
     return paths
 
 
-def render_file_to_png_bytes(path: Path) -> list[bytes]:
+def render_file_to_image_bytes(path: Path) -> list[bytes]:
     suffix = path.suffix.lower()
     if suffix == ".pdf":
         doc = fitz.open(path)
         pages = []
         for page in doc:
             pix = page.get_pixmap(dpi=150)
-            pages.append(pix.tobytes("png"))
+            with Image.frombytes("RGB", [pix.width, pix.height], pix.samples) as img:
+                buf = io.BytesIO()
+                img.save(buf, format="JPEG", quality=85, optimize=True)
+                pages.append(buf.getvalue())
         return pages
     with Image.open(path) as img:
         oriented = ImageOps.exif_transpose(img).convert("RGB")
         buf = io.BytesIO()
-        oriented.save(buf, format="PNG")
+        oriented.save(buf, format="JPEG", quality=85, optimize=True)
         return [buf.getvalue()]
 
 
@@ -101,12 +105,21 @@ def hamming_distance(a: str, b: str) -> int:
     return sum(c1 != c2 for c1, c2 in zip(a, b))
 
 
+def _parse_retry_delay(msg: str, default_sec: float) -> float:
+    m = re.search(r"retry in (\d+(?:\.\d+)?)s", msg, re.IGNORECASE)
+    if not m:
+        m = re.search(r"'retryDelay':\s*'(\d+(?:\.\d+)?)s'", msg)
+    if m:
+        return min(max(float(m.group(1)) + 0.3, 1.0), 20.0)
+    return default_sec
+
+
 async def _extract_batch_with_gemini(batch: list[tuple[bytes, str, int, str, str]]) -> list[ExtractedDocument]:
     from google import genai
     from google.genai import types
 
     client = genai.Client(api_key=settings.gemini_api_key)
-    parts = [types.Part.from_bytes(data=item[0], mime_type="image/png") for item in batch]
+    parts = [types.Part.from_bytes(data=item[0], mime_type="image/jpeg") for item in batch]
     prompt = BATCH_EXTRACTION_PROMPT.format(count=len(batch), last_idx=len(batch) - 1)
     parts.append(prompt)
 
@@ -138,7 +151,8 @@ async def _extract_batch_with_gemini(batch: list[tuple[bytes, str, int, str, str
             last_exc = exc
             msg = str(exc)
             if any(code in msg for code in ("503", "429", "UNAVAILABLE", "RESOURCE_EXHAUSTED")) and attempt < 5:
-                await asyncio.sleep(5.0 * (attempt + 1))
+                delay = _parse_retry_delay(msg, 2.0 * (attempt + 1))
+                await asyncio.sleep(delay)
                 continue
             raise
     raise last_exc  # type: ignore[misc]
@@ -159,7 +173,7 @@ async def _extract_with_openai(image_bytes: bytes, filename: str, page_number: i
                 "role": "user",
                 "content": [
                     {"type": "text", "text": prompt},
-                    {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64}"}},
+                    {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64}"}},
                 ],
             }
         ],
@@ -179,7 +193,7 @@ async def extract_documents(file_paths: list[Path]) -> tuple[list[ExtractedDocum
     unique_pages: list[tuple[bytes, str, int, str, str]] = []
 
     for path in file_paths:
-        pages = render_file_to_png_bytes(path)
+        pages = render_file_to_image_bytes(path)
         for idx, png_bytes in enumerate(pages):
             page_num = idx + 1
             sha = hashlib.sha256(png_bytes).hexdigest()

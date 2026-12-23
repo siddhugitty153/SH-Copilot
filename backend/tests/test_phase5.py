@@ -80,4 +80,5 @@ def test_officer_queue_detail_override_and_chat():
             json={"question": "What is the payable amount?"},
         )
         assert chat_resp.status_code == 200
-        assert cid in chat_resp.json()["answer"] or "45000" in chat_resp.json()["answer"]
+        ans = chat_resp.json()["answer"]
+        assert cid in ans or "45000" in ans or "45,000" in ans
