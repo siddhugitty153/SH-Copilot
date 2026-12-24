@@ -8,6 +8,7 @@ import {
   askClaimChat,
   ClaimDetailResponse,
   fetchClaimDetail,
+  fetchClaims,
   reconcileClaimSoap,
   submitOfficerDecision,
 } from "@/lib/api";
@@ -37,13 +38,24 @@ export default function ClaimDetailPage() {
   const [question, setQuestion] = useState("");
   const [chatReply, setChatReply] = useState<string | null>(null);
   const [chatLoading, setChatLoading] = useState(false);
+  const [neighborIds, setNeighborIds] = useState<{ prev: string | null; next: string | null }>({
+    prev: null,
+    next: null,
+  });
 
   const load = async () => {
     try {
-      const res = await fetchClaimDetail(claimId);
+      const [res, queue] = await Promise.all([fetchClaimDetail(claimId), fetchClaims().catch(() => [])]);
       setData(res);
       setDecision(res.claim.decision || "approve");
       setPayable(String(res.claim.payable_amount ?? 0));
+      const idx = queue.findIndex((c) => c.claim_id === claimId);
+      if (idx >= 0) {
+        setNeighborIds({
+          prev: idx > 0 ? queue[idx - 1].claim_id : null,
+          next: idx < queue.length - 1 ? queue[idx + 1].claim_id : null,
+        });
+      }
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : "Failed to load");
     }
@@ -132,6 +144,22 @@ export default function ClaimDetailPage() {
           >
             ← Queue
           </Link>
+          {neighborIds.prev && (
+            <Link
+              href={`/claims/${neighborIds.prev}`}
+              className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50"
+            >
+              ‹ Prev
+            </Link>
+          )}
+          {neighborIds.next && (
+            <Link
+              href={`/claims/${neighborIds.next}`}
+              className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50"
+            >
+              Next ›
+            </Link>
+          )}
           <h1 className="text-xl font-bold text-slate-900">
             {claim.claim_id} · {String(claim.extracted_fields.patient_name || "Unknown Patient")}
           </h1>
@@ -182,6 +210,27 @@ export default function ClaimDetailPage() {
                 ))}
               </div>
             )}
+          </div>
+
+          {/* Payout Math Waterfall */}
+          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+            <h2 className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-slate-500">
+              Payout Waterfall (Deterministic Python Math)
+            </h2>
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="rounded-lg bg-slate-100 px-2.5 py-1.5 font-semibold text-slate-800">
+                Billed: ₹{(claim.total_billed ?? 0).toLocaleString("en-IN")}
+              </span>
+              <span className="text-slate-400">→</span>
+              <span className="rounded-lg bg-amber-50 px-2.5 py-1.5 font-medium text-amber-800">
+                Deductions / Limits: -₹
+                {Math.max(0, (claim.total_billed ?? 0) - (claim.payable_amount ?? 0)).toLocaleString("en-IN")}
+              </span>
+              <span className="text-slate-400">→</span>
+              <span className="rounded-lg bg-emerald-50 px-2.5 py-1.5 font-bold text-emerald-800 ring-1 ring-emerald-200">
+                Payable: ₹{(claim.payable_amount ?? 0).toLocaleString("en-IN")}
+              </span>
+            </div>
           </div>
 
           {/* Extracted Header Fields with Source-Page Links */}

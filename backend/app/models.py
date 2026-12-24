@@ -64,6 +64,7 @@ class ExtractedDocument(BaseModel):
     stated_total: Optional[float] = None
     line_items: list[LineItem] = Field(default_factory=list)
     tampering_notes: Optional[str] = None
+    raw_hindi_text: Optional[str] = None
     sha256_hash: Optional[str] = None
     phash: Optional[str] = None
 

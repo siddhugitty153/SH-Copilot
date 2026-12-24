@@ -1,0 +1,879 @@
+{
+  "total_attempted": 60,
+  "succeeded": 60,
+  "failed": 0,
+  "gold_20_exact": "20/20",
+  "decision_distribution": {
+    "approve": 17,
+    "partial": 27,
+    "query": 5,
+    "reject": 11
+  },
+  "fraud_flag_counts": {
+    "total_mismatch": 2,
+    "impossible_dates": 1,
+    "name_age_mismatch": 2,
+    "duplicate_bill": 2
+  },
+  "avg_latency_sec": 8.42,
+  "errors": [],
+  "results": [
+    {
+      "claim_id": "CLM001",
+      "policy_number": "STH2400074",
+      "decision": "approve",
+      "payable_amount": 51300.0,
+      "total_billed": 51950.0,
+      "fraud_flags": [],
+      "clauses": [
+        "5.1"
+      ],
+      "latency_sec": 13.01,
+      "gold_match": true
+    },
+    {
+      "claim_id": "CLM002",
+      "policy_number": "STH2401147",
+      "decision": "partial",
+      "payable_amount": 29900.0,
+      "total_billed": 32900.0,
+      "fraud_flags": [],
+      "clauses": [
+        "5.1"
+      ],
+      "latency_sec": 6.78,
+      "gold_match": true
+    },
+    {
+      "claim_id": "CLM003",
+      "policy_number": "STH2402405",
+      "decision": "partial",
+      "payable_amount": 83767.0,
+      "total_billed": 139300.0,
+      "fraud_flags": [],
+      "clauses": [
+        "4.1",
+        "4.2",
+        "5.1"
+      ],
+      "latency_sec": 6.39,
+      "gold_match": true
+    },
+    {
+      "claim_id": "CLM004",
+      "policy_number": "STH2400222",
+      "decision": "approve",
+      "payable_amount": 35700.0,
+      "total_billed": 35950.0,
+      "fraud_flags": [],
+      "clauses": [
+        "5.1"
+      ],
+      "latency_sec": 5.52,
+      "gold_match": true
+    },
+    {
+      "claim_id": "CLM005",
+      "policy_number": "STH2402479",
+      "decision": "partial",
+      "payable_amount": 33733.0,
+      "total_billed": 53200.0,
+      "fraud_flags": [],
+      "clauses": [
+        "4.1",
+        "4.2",
+        "5.1"
+      ],
+      "latency_sec": 12.0,
+      "gold_match": true
+    },
+    {
+      "claim_id": "CLM006",
+      "policy_number": "STH2402516",
+      "decision": "approve",
+      "payable_amount": 84400.0,
+      "total_billed": 85600.0,
+      "fraud_flags": [],
+      "clauses": [
+        "5.1"
+      ],
+      "latency_sec": 10.2,
+      "gold_match": true
+    },
+    {
+      "claim_id": "CLM007",
+      "policy_number": "STH2401221",
+      "decision": "approve",
+      "payable_amount": 83900.0,
+      "total_billed": 84900.0,
+      "fraud_flags": [],
+      "clauses": [
+        "5.1"
+      ],
+      "latency_sec": 6.7,
+      "gold_match": true
+    },
+    {
+      "claim_id": "CLM008",
+      "policy_number": "STH2402072",
+      "decision": "query",
+      "payable_amount": 43743.0,
+      "total_billed": 97250.0,
+      "fraud_flags": [
+        "total_mismatch"
+      ],
+      "clauses": [
+        "4.1",
+        "4.2",
+        "5.1",
+        "7.4"
+      ],
+      "latency_sec": 6.53,
+      "gold_match": true
+    },
+    {
+      "claim_id": "CLM009",
+      "policy_number": "STH2400555",
+      "decision": "partial",
+      "payable_amount": 100080.0,
+      "total_billed": 125700.0,
+      "fraud_flags": [],
+      "clauses": [
+        "5.1",
+        "6.1"
+      ],
+      "latency_sec": 15.25,
+      "gold_match": true
+    },
+    {
+      "claim_id": "CLM010",
+      "policy_number": "STH2402960",
+      "decision": "partial",
+      "payable_amount": 44144.0,
+      "total_billed": 68100.0,
+      "fraud_flags": [],
+      "clauses": [
+        "4.1",
+        "4.2",
+        "5.1"
+      ],
+      "latency_sec": 5.94,
+      "gold_match": true
+    },
+    {
+      "claim_id": "CLM011",
+      "policy_number": "STH2401776",
+      "decision": "approve",
+      "payable_amount": 114500.0,
+      "total_billed": 114750.0,
+      "fraud_flags": [],
+      "clauses": [
+        "5.1"
+      ],
+      "latency_sec": 6.86,
+      "gold_match": true
+    },
+    {
+      "claim_id": "CLM012",
+      "policy_number": "STH2401961",
+      "decision": "partial",
+      "payable_amount": 40000.0,
+      "total_billed": 107800.0,
+      "fraud_flags": [],
+      "clauses": [
+        "4.3",
+        "5.1"
+      ],
+      "latency_sec": 6.93,
+      "gold_match": true
+    },
+    {
+      "claim_id": "CLM013",
+      "policy_number": "STH2401702",
+      "decision": "partial",
+      "payable_amount": 24000.0,
+      "total_billed": 84500.0,
+      "fraud_flags": [],
+      "clauses": [
+        "4.3",
+        "5.1",
+        "6.1"
+      ],
+      "latency_sec": 5.2,
+      "gold_match": true
+    },
+    {
+      "claim_id": "CLM014",
+      "policy_number": "STH2400962",
+      "decision": "partial",
+      "payable_amount": 56080.0,
+      "total_billed": 70500.0,
+      "fraud_flags": [],
+      "clauses": [
+        "5.1",
+        "6.1"
+      ],
+      "latency_sec": 5.66,
+      "gold_match": true
+    },
+    {
+      "claim_id": "CLM015",
+      "policy_number": "STH2400518",
+      "decision": "partial",
+      "payable_amount": 59844.0,
+      "total_billed": 97000.0,
+      "fraud_flags": [],
+      "clauses": [
+        "4.1",
+        "4.2",
+        "5.1"
+      ],
+      "latency_sec": 6.58,
+      "gold_match": true
+    },
+    {
+      "claim_id": "CLM016",
+      "policy_number": "STH2402368",
+      "decision": "query",
+      "payable_amount": 40000.0,
+      "total_billed": 139250.0,
+      "fraud_flags": [
+        "impossible_dates"
+      ],
+      "clauses": [
+        "4.1",
+        "4.2",
+        "4.3",
+        "5.1",
+        "7.4"
+      ],
+      "latency_sec": 6.73,
+      "gold_match": true
+    },
+    {
+      "claim_id": "CLM017",
+      "policy_number": "STH2402775",
+      "decision": "approve",
+      "payable_amount": 131400.0,
+      "total_billed": 133450.0,
+      "fraud_flags": [],
+      "clauses": [
+        "5.1"
+      ],
+      "latency_sec": 10.13,
+      "gold_match": true
+    },
+    {
+      "claim_id": "CLM018",
+      "policy_number": "STH2400814",
+      "decision": "partial",
+      "payable_amount": 24000.0,
+      "total_billed": 110300.0,
+      "fraud_flags": [],
+      "clauses": [
+        "4.3",
+        "5.1",
+        "6.1"
+      ],
+      "latency_sec": 5.33,
+      "gold_match": true
+    },
+    {
+      "claim_id": "CLM019",
+      "policy_number": "STH2401591",
+      "decision": "partial",
+      "payable_amount": 33522.0,
+      "total_billed": 45150.0,
+      "fraud_flags": [],
+      "clauses": [
+        "4.1",
+        "4.2",
+        "5.1"
+      ],
+      "latency_sec": 8.41,
+      "gold_match": true
+    },
+    {
+      "claim_id": "CLM020",
+      "policy_number": "STH2401443",
+      "decision": "partial",
+      "payable_amount": 35000.0,
+      "total_billed": 97000.0,
+      "fraud_flags": [],
+      "clauses": [
+        "4.3",
+        "5.1"
+      ],
+      "latency_sec": 7.67,
+      "gold_match": true
+    },
+    {
+      "claim_id": "CLM021",
+      "policy_number": "STH2402627",
+      "decision": "partial",
+      "payable_amount": 99478.0,
+      "total_billed": 143800.0,
+      "fraud_flags": [],
+      "clauses": [
+        "4.1",
+        "4.2",
+        "5.1"
+      ],
+      "latency_sec": 10.33,
+      "gold_match": null
+    },
+    {
+      "claim_id": "CLM022",
+      "policy_number": "STH2402183",
+      "decision": "approve",
+      "payable_amount": 96800.0,
+      "total_billed": 97400.0,
+      "fraud_flags": [],
+      "clauses": [
+        "5.1"
+      ],
+      "latency_sec": 27.54,
+      "gold_match": null
+    },
+    {
+      "claim_id": "CLM023",
+      "policy_number": "STH2401332",
+      "decision": "query",
+      "payable_amount": 36200.0,
+      "total_billed": 38000.0,
+      "fraud_flags": [
+        "name_age_mismatch"
+      ],
+      "clauses": [
+        "5.1",
+        "7.4"
+      ],
+      "latency_sec": 8.92,
+      "gold_match": null
+    },
+    {
+      "claim_id": "CLM024",
+      "policy_number": "STH2400111",
+      "decision": "approve",
+      "payable_amount": 109500.0,
+      "total_billed": 110700.0,
+      "fraud_flags": [],
+      "clauses": [
+        "5.1"
+      ],
+      "latency_sec": 8.52,
+      "gold_match": null
+    },
+    {
+      "claim_id": "CLM025",
+      "policy_number": "STH2400851",
+      "decision": "partial",
+      "payable_amount": 43920.0,
+      "total_billed": 56750.0,
+      "fraud_flags": [],
+      "clauses": [
+        "5.1",
+        "6.1"
+      ],
+      "latency_sec": 8.2,
+      "gold_match": null
+    },
+    {
+      "claim_id": "CLM026",
+      "policy_number": "STH2401369",
+      "decision": "approve",
+      "payable_amount": 97700.0,
+      "total_billed": 98900.0,
+      "fraud_flags": [],
+      "clauses": [
+        "5.1"
+      ],
+      "latency_sec": 6.19,
+      "gold_match": null
+    },
+    {
+      "claim_id": "CLM027",
+      "policy_number": "STH2401998",
+      "decision": "partial",
+      "payable_amount": 40000.0,
+      "total_billed": 110000.0,
+      "fraud_flags": [],
+      "clauses": [
+        "4.3",
+        "5.1"
+      ],
+      "latency_sec": 8.44,
+      "gold_match": null
+    },
+    {
+      "claim_id": "CLM028",
+      "policy_number": "STH2401924",
+      "decision": "partial",
+      "payable_amount": 35000.0,
+      "total_billed": 103700.0,
+      "fraud_flags": [],
+      "clauses": [
+        "4.3",
+        "5.1"
+      ],
+      "latency_sec": 8.59,
+      "gold_match": null
+    },
+    {
+      "claim_id": "CLM029",
+      "policy_number": "STH2402109",
+      "decision": "reject",
+      "payable_amount": 0.0,
+      "total_billed": 107000.0,
+      "fraud_flags": [],
+      "clauses": [
+        "3.2"
+      ],
+      "latency_sec": 6.22,
+      "gold_match": null
+    },
+    {
+      "claim_id": "CLM030",
+      "policy_number": "STH2402442",
+      "decision": "reject",
+      "payable_amount": 0.0,
+      "total_billed": 103000.0,
+      "fraud_flags": [],
+      "clauses": [
+        "3.2"
+      ],
+      "latency_sec": 7.48,
+      "gold_match": null
+    },
+    {
+      "claim_id": "CLM031",
+      "policy_number": "STH2401665",
+      "decision": "partial",
+      "payable_amount": 85600.0,
+      "total_billed": 107400.0,
+      "fraud_flags": [],
+      "clauses": [
+        "5.1",
+        "6.1"
+      ],
+      "latency_sec": 7.29,
+      "gold_match": null
+    },
+    {
+      "claim_id": "CLM032",
+      "policy_number": "STH2400222",
+      "decision": "query",
+      "payable_amount": 35700.0,
+      "total_billed": 35950.0,
+      "fraud_flags": [
+        "duplicate_bill"
+      ],
+      "clauses": [
+        "5.1",
+        "7.4"
+      ],
+      "latency_sec": 6.68,
+      "gold_match": null
+    },
+    {
+      "claim_id": "CLM033",
+      "policy_number": "STH2402220",
+      "decision": "approve",
+      "payable_amount": 125200.0,
+      "total_billed": 126800.0,
+      "fraud_flags": [],
+      "clauses": [
+        "5.1"
+      ],
+      "latency_sec": 5.92,
+      "gold_match": null
+    },
+    {
+      "claim_id": "CLM034",
+      "policy_number": "STH2401110",
+      "decision": "partial",
+      "payable_amount": 43743.0,
+      "total_billed": 52850.0,
+      "fraud_flags": [],
+      "clauses": [
+        "4.1",
+        "4.2",
+        "5.1"
+      ],
+      "latency_sec": 8.63,
+      "gold_match": null
+    },
+    {
+      "claim_id": "CLM035",
+      "policy_number": "STH2403219",
+      "decision": "partial",
+      "payable_amount": 87737.0,
+      "total_billed": 143350.0,
+      "fraud_flags": [],
+      "clauses": [
+        "4.1",
+        "4.2",
+        "5.1",
+        "6.1"
+      ],
+      "latency_sec": 9.84,
+      "gold_match": null
+    },
+    {
+      "claim_id": "CLM036",
+      "policy_number": "STH2400740",
+      "decision": "approve",
+      "payable_amount": 94900.0,
+      "total_billed": 95750.0,
+      "fraud_flags": [],
+      "clauses": [
+        "5.1"
+      ],
+      "latency_sec": 11.36,
+      "gold_match": null
+    },
+    {
+      "claim_id": "CLM037",
+      "policy_number": "STH2402923",
+      "decision": "reject",
+      "payable_amount": 0.0,
+      "total_billed": 76550.0,
+      "fraud_flags": [],
+      "clauses": [
+        "3.2"
+      ],
+      "latency_sec": 6.78,
+      "gold_match": null
+    },
+    {
+      "claim_id": "CLM038",
+      "policy_number": "STH2402849",
+      "decision": "reject",
+      "payable_amount": 0.0,
+      "total_billed": 117900.0,
+      "fraud_flags": [],
+      "clauses": [
+        "3.2"
+      ],
+      "latency_sec": 7.47,
+      "gold_match": null
+    },
+    {
+      "claim_id": "CLM039",
+      "policy_number": "STH2402035",
+      "decision": "approve",
+      "payable_amount": 123000.0,
+      "total_billed": 124600.0,
+      "fraud_flags": [],
+      "clauses": [
+        "5.1"
+      ],
+      "latency_sec": 7.04,
+      "gold_match": null
+    },
+    {
+      "claim_id": "CLM040",
+      "policy_number": "STH2402590",
+      "decision": "reject",
+      "payable_amount": 0.0,
+      "total_billed": 114200.0,
+      "fraud_flags": [],
+      "clauses": [
+        "3.2"
+      ],
+      "latency_sec": 6.76,
+      "gold_match": null
+    },
+    {
+      "claim_id": "CLM041",
+      "policy_number": "STH2400185",
+      "decision": "reject",
+      "payable_amount": 0.0,
+      "total_billed": 103700.0,
+      "fraud_flags": [
+        "total_mismatch"
+      ],
+      "clauses": [
+        "3.2",
+        "7.4"
+      ],
+      "latency_sec": 21.11,
+      "gold_match": null
+    },
+    {
+      "claim_id": "CLM042",
+      "policy_number": "STH2403182",
+      "decision": "approve",
+      "payable_amount": 108200.0,
+      "total_billed": 108450.0,
+      "fraud_flags": [],
+      "clauses": [
+        "5.1"
+      ],
+      "latency_sec": 7.85,
+      "gold_match": null
+    },
+    {
+      "claim_id": "CLM043",
+      "policy_number": "STH2400925",
+      "decision": "partial",
+      "payable_amount": 24000.0,
+      "total_billed": 96400.0,
+      "fraud_flags": [],
+      "clauses": [
+        "4.1",
+        "4.2",
+        "4.3",
+        "5.1",
+        "6.1"
+      ],
+      "latency_sec": 7.31,
+      "gold_match": null
+    },
+    {
+      "claim_id": "CLM044",
+      "policy_number": "STH2400666",
+      "decision": "partial",
+      "payable_amount": 68114.0,
+      "total_billed": 88400.0,
+      "fraud_flags": [],
+      "clauses": [
+        "4.1",
+        "4.2",
+        "5.1"
+      ],
+      "latency_sec": 10.52,
+      "gold_match": null
+    },
+    {
+      "claim_id": "CLM045",
+      "policy_number": "STH2400888",
+      "decision": "reject",
+      "payable_amount": 0.0,
+      "total_billed": 123300.0,
+      "fraud_flags": [],
+      "clauses": [
+        "3.2"
+      ],
+      "latency_sec": 7.02,
+      "gold_match": null
+    },
+    {
+      "claim_id": "CLM046",
+      "policy_number": "STH2400481",
+      "decision": "partial",
+      "payable_amount": 24000.0,
+      "total_billed": 106700.0,
+      "fraud_flags": [],
+      "clauses": [
+        "4.1",
+        "4.2",
+        "4.3",
+        "5.1",
+        "6.1"
+      ],
+      "latency_sec": 7.89,
+      "gold_match": null
+    },
+    {
+      "claim_id": "CLM047",
+      "policy_number": "STH2403293",
+      "decision": "approve",
+      "payable_amount": 72800.0,
+      "total_billed": 74050.0,
+      "fraud_flags": [],
+      "clauses": [
+        "5.1"
+      ],
+      "latency_sec": 7.22,
+      "gold_match": null
+    },
+    {
+      "claim_id": "CLM048",
+      "policy_number": "STH2402257",
+      "decision": "approve",
+      "payable_amount": 45300.0,
+      "total_billed": 46350.0,
+      "fraud_flags": [],
+      "clauses": [
+        "5.1"
+      ],
+      "latency_sec": 7.34,
+      "gold_match": null
+    },
+    {
+      "claim_id": "CLM049",
+      "policy_number": "STH2401036",
+      "decision": "reject",
+      "payable_amount": 0.0,
+      "total_billed": 109100.0,
+      "fraud_flags": [
+        "name_age_mismatch"
+      ],
+      "clauses": [
+        "3.2",
+        "7.4"
+      ],
+      "latency_sec": 8.68,
+      "gold_match": null
+    },
+    {
+      "claim_id": "CLM050",
+      "policy_number": "STH2402664",
+      "decision": "partial",
+      "payable_amount": 36400.0,
+      "total_billed": 46600.0,
+      "fraud_flags": [],
+      "clauses": [
+        "5.1",
+        "6.1"
+      ],
+      "latency_sec": 5.04,
+      "gold_match": null
+    },
+    {
+      "claim_id": "CLM051",
+      "policy_number": "STH2400259",
+      "decision": "reject",
+      "payable_amount": 0.0,
+      "total_billed": 103600.0,
+      "fraud_flags": [],
+      "clauses": [
+        "3.2"
+      ],
+      "latency_sec": 9.88,
+      "gold_match": null
+    },
+    {
+      "claim_id": "CLM052",
+      "policy_number": "STH2401295",
+      "decision": "partial",
+      "payable_amount": 52843.0,
+      "total_billed": 66700.0,
+      "fraud_flags": [],
+      "clauses": [
+        "4.1",
+        "4.2",
+        "5.1"
+      ],
+      "latency_sec": 11.77,
+      "gold_match": null
+    },
+    {
+      "claim_id": "CLM053",
+      "policy_number": "STH2400407",
+      "decision": "partial",
+      "payable_amount": 77940.0,
+      "total_billed": 87450.0,
+      "fraud_flags": [],
+      "clauses": [
+        "5.1",
+        "6.1"
+      ],
+      "latency_sec": 7.37,
+      "gold_match": null
+    },
+    {
+      "claim_id": "CLM054",
+      "policy_number": "STH2400777",
+      "decision": "approve",
+      "payable_amount": 70100.0,
+      "total_billed": 72900.0,
+      "fraud_flags": [],
+      "clauses": [
+        "5.1"
+      ],
+      "latency_sec": 6.65,
+      "gold_match": null
+    },
+    {
+      "claim_id": "CLM055",
+      "policy_number": "STH2400703",
+      "decision": "reject",
+      "payable_amount": 0.0,
+      "total_billed": 108900.0,
+      "fraud_flags": [],
+      "clauses": [
+        "3.1"
+      ],
+      "latency_sec": 6.91,
+      "gold_match": null
+    },
+    {
+      "claim_id": "CLM056",
+      "policy_number": "STH2402627",
+      "decision": "query",
+      "payable_amount": 99478.0,
+      "total_billed": 143800.0,
+      "fraud_flags": [
+        "duplicate_bill"
+      ],
+      "clauses": [
+        "4.1",
+        "4.2",
+        "5.1",
+        "7.4"
+      ],
+      "latency_sec": 8.41,
+      "gold_match": null
+    },
+    {
+      "claim_id": "CLM057",
+      "policy_number": "STH2401480",
+      "decision": "approve",
+      "payable_amount": 95300.0,
+      "total_billed": 96900.0,
+      "fraud_flags": [],
+      "clauses": [
+        "5.1"
+      ],
+      "latency_sec": 7.62,
+      "gold_match": null
+    },
+    {
+      "claim_id": "CLM058",
+      "policy_number": "STH2402886",
+      "decision": "partial",
+      "payable_amount": 92422.0,
+      "total_billed": 131400.0,
+      "fraud_flags": [],
+      "clauses": [
+        "4.1",
+        "4.2",
+        "5.1"
+      ],
+      "latency_sec": 7.12,
+      "gold_match": null
+    },
+    {
+      "claim_id": "CLM059",
+      "policy_number": "STH2402812",
+      "decision": "reject",
+      "payable_amount": 0.0,
+      "total_billed": 81250.0,
+      "fraud_flags": [],
+      "clauses": [
+        "3.2"
+      ],
+      "latency_sec": 6.52,
+      "gold_match": null
+    },
+    {
+      "claim_id": "CLM060",
+      "policy_number": "STH2400444",
+      "decision": "partial",
+      "payable_amount": 24000.0,
+      "total_billed": 122200.0,
+      "fraud_flags": [],
+      "clauses": [
+        "4.1",
+        "4.2",
+        "4.3",
+        "5.1",
+        "6.1"
+      ],
+      "latency_sec": 7.13,
+      "gold_match": null
+    }
+  ]
+}

@@ -44,13 +44,15 @@ For EACH image, extract structured JSON matching this schema and return a JSON a
         "amount": number
       }}
     ],
-    "tampering_notes": string or null
+    "tampering_notes": string or null,
+    "raw_hindi_text": string or null
   }}
 ]
 
 Rules:
 - Categorize admission kit, toiletries, attendant charges, documentation charges, gloves, diet charges for attendant, telephone charges, and cosmetic charges as "non_payable".
 - Parse all dates as YYYY-MM-DD.
+- If the document contains handwritten or printed Hindi (Devanagari), transcribe the Hindi text into "raw_hindi_text" and translate/transliterate patient_name, diagnosis, and line_items into English.
 - If you see signs of photo editing, mismatched fonts, overwritten numbers, or alteration, describe it briefly in "tampering_notes"; otherwise null.
 - Return ONLY a valid JSON array.
 """
