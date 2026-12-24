@@ -14,5 +14,6 @@ node_modules/
 .next/
 brief_dump.txt
 PROJECT_STATUS.md
+WALKTHROUGH_SCRIPT.md
 .pytest_cache/
 .DS_Store

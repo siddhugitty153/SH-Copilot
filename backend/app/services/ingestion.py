@@ -59,17 +59,17 @@ Rules:
 
 
 async def download_claim_files(urls: list[str], dest_dir: Path) -> list[Path]:
-    paths: list[Path] = []
     async with httpx.AsyncClient(timeout=60.0, follow_redirects=True) as client:
-        for idx, url in enumerate(urls):
+        async def _fetch(idx: int, url: str) -> Path:
             resp = await client.get(url)
             resp.raise_for_status()
             parsed = urlparse(url)
             name = Path(parsed.path).name or f"file_{idx}"
             out_path = dest_dir / f"{idx:02d}_{name}"
             out_path.write_bytes(resp.content)
-            paths.append(out_path)
-    return paths
+            return out_path
+
+        return list(await asyncio.gather(*(_fetch(idx, url) for idx, url in enumerate(urls))))
 
 
 def render_file_to_image_bytes(path: Path) -> list[bytes]:
@@ -187,25 +187,33 @@ async def _extract_with_openai(image_bytes: bytes, filename: str, page_number: i
     return ExtractedDocument.model_validate(data)
 
 
-async def extract_documents(file_paths: list[Path]) -> tuple[list[ExtractedDocument], bool]:
+async def extract_documents(
+    file_paths: list[Path],
+    save_pages_dir: Path | None = None,
+) -> tuple[list[ExtractedDocument], bool]:
     """Extract structured data in batches from all unique claim pages."""
     seen_sha: set[str] = set()
     seen_dhashes: list[str] = []
     duplicate_detected = False
     unique_pages: list[tuple[bytes, str, int, str, str]] = []
 
+    if save_pages_dir is not None:
+        save_pages_dir.mkdir(parents=True, exist_ok=True)
+
     for path in file_paths:
         pages = render_file_to_image_bytes(path)
-        for idx, png_bytes in enumerate(pages):
+        for idx, img_bytes in enumerate(pages):
             page_num = idx + 1
-            sha = hashlib.sha256(png_bytes).hexdigest()
-            dh = compute_dhash(png_bytes)
+            if save_pages_dir is not None:
+                (save_pages_dir / f"{Path(path.name).name}_p{page_num}.jpg").write_bytes(img_bytes)
+            sha = hashlib.sha256(img_bytes).hexdigest()
+            dh = compute_dhash(img_bytes)
             if sha in seen_sha or any(hamming_distance(dh, prev) <= 4 for prev in seen_dhashes):
                 duplicate_detected = True
                 continue
             seen_sha.add(sha)
             seen_dhashes.append(dh)
-            unique_pages.append((png_bytes, path.name, page_num, sha, dh))
+            unique_pages.append((img_bytes, path.name, page_num, sha, dh))
 
     if not unique_pages:
         return [], duplicate_detected

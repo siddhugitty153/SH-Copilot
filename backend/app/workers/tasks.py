@@ -9,7 +9,7 @@ from app.config import settings
 from app.db.models import AuditLog, Claim, DocumentPage, LineItemRecord
 from app.db.session import SessionLocal
 from app.models import ClaimResult
-from app.services.ingestion import download_claim_files, extract_documents, hamming_distance, render_file_to_image_bytes
+from app.services.ingestion import download_claim_files, extract_documents, hamming_distance
 from app.services.rules_engine import adjudicate_claim_detailed
 from app.services.soap_adapter import soap_client
 
@@ -53,21 +53,10 @@ async def run_claim_pipeline(claim_id: str, policy_number: str, file_paths: list
         claim.progress_pct = 15
     db.commit()
 
-    policy_task = asyncio.create_task(soap_client.get_policy(policy_number))
-    docs_task = asyncio.create_task(extract_documents(file_paths))
-    policy, (docs, _within_dup) = await asyncio.gather(policy_task, docs_task)
-
-    # Persist rendered page JPEGs so the Officer Workbench can display supporting documents
     pages_root = Path(settings.pages_dir) / claim_id
-    pages_root.mkdir(parents=True, exist_ok=True)
-    for fpath in file_paths:
-        try:
-            rendered = render_file_to_image_bytes(fpath)
-            for idx, img_bytes in enumerate(rendered, start=1):
-                safe_name = Path(fpath.name).name
-                (pages_root / f"{safe_name}_p{idx}.jpg").write_bytes(img_bytes)
-        except Exception:
-            pass
+    policy_task = asyncio.create_task(soap_client.get_policy(policy_number))
+    docs_task = asyncio.create_task(extract_documents(file_paths, save_pages_dir=pages_root))
+    policy, (docs, _within_dup) = await asyncio.gather(policy_task, docs_task)
 
     cross_dup = _check_cross_claim_duplicates(db, claim_id, docs)
     duplicate_files = cross_dup
