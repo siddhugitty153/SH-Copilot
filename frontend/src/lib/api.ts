@@ -12,6 +12,7 @@ export interface ClaimSummary {
   claim_id: string;
   policy_number: string;
   policy_type: string | null;
+  claim_type?: string;
   network: boolean;
   status: string;
   progress_pct: number;
@@ -35,6 +36,7 @@ export interface ClaimDetailResponse {
     claim_id: string;
     policy_number: string;
     policy_type: string | null;
+    claim_type?: string;
     network: boolean;
     status: string;
     decision: string | null;
@@ -99,6 +101,7 @@ export async function submitOfficerDecision(
     payable_amount: number;
     override_reason?: string;
     actor_id?: string;
+    network?: boolean;
     push_to_soap?: boolean;
   }
 ) {

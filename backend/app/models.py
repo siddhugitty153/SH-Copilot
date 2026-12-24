@@ -2,6 +2,7 @@ from typing import Literal, Optional
 from pydantic import BaseModel, Field
 
 DecisionType = Literal["approve", "partial", "reject", "query"]
+ClaimType = Literal["inpatient", "daycare"]
 JobStatusType = Literal["queued", "processing", "ready", "failed"]
 
 
@@ -79,6 +80,7 @@ class ClaimFields(BaseModel):
 
 class ClaimResult(BaseModel):
     decision: DecisionType
+    claim_type: ClaimType = "inpatient"
     payable_amount: float
     fields: ClaimFields
     fraud_flags: list[str] = Field(default_factory=list)
@@ -108,6 +110,7 @@ class OfficerDecisionRequest(BaseModel):
     payable_amount: float
     override_reason: Optional[str] = None
     actor_id: str = "officer-1"
+    network: Optional[bool] = None
     push_to_soap: bool = False
 
 

@@ -240,7 +240,9 @@ export default function QueuePage() {
                     </td>
                     <td className="px-4 py-3.5">
                       <div className="font-medium text-slate-800">{c.policy_number}</div>
-                      <div className="text-xs text-slate-500">{c.policy_type || "—"}</div>
+                      <div className="text-xs text-slate-500">
+                        {c.policy_type || "—"} · {c.claim_type || "inpatient"} · {c.network ? "Network" : "Non-Net"}
+                      </div>
                     </td>
                     <td className="px-4 py-3.5 text-xs font-medium uppercase text-slate-600">{c.status}</td>
                     <td className="px-4 py-3.5">

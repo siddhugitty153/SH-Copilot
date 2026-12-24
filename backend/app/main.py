@@ -60,6 +60,7 @@ async def list_claims(db: Session = Depends(get_db)) -> list[dict]:
             "claim_id": c.claim_id,
             "policy_number": c.policy_number,
             "policy_type": c.policy_type,
+            "claim_type": (c.extracted_fields or {}).get("_claim_type", "inpatient"),
             "network": c.network,
             "status": c.status,
             "progress_pct": c.progress_pct,
@@ -100,6 +101,7 @@ async def get_claim_detail(claim_id: str, db: Session = Depends(get_db)) -> dict
             "claim_id": claim.claim_id,
             "policy_number": claim.policy_number,
             "policy_type": claim.policy_type,
+            "claim_type": (claim.extracted_fields or {}).get("_claim_type", "inpatient"),
             "network": claim.network,
             "status": claim.status,
             "decision": claim.decision,
@@ -188,6 +190,8 @@ async def officer_decision(
 
     claim.decision = req.decision
     claim.payable_amount = req.payable_amount
+    if req.network is not None:
+        claim.network = req.network
     if req.override_reason:
         claim.reason = req.override_reason.strip()
 
@@ -361,11 +365,13 @@ if settings.enable_eval_hook:
 
         raw_fields = dict(claim.extracted_fields or {})
         raw_fields.pop("_sources", None)
+        claim_type = raw_fields.pop("_claim_type", "inpatient")
         fields = ClaimFields.model_validate(raw_fields)
         raw_citations = claim.policy_citations or []
         clause_ids = [c["clause_id"] if isinstance(c, dict) else str(c) for c in raw_citations]
         result = ClaimResult(
             decision=claim.decision,
+            claim_type=claim_type,
             payable_amount=claim.payable_amount or 0.0,
             fields=fields,
             fraud_flags=claim.fraud_flags or [],

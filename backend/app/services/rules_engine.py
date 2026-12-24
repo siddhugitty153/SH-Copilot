@@ -14,7 +14,10 @@ NON_PAYABLE_KEYWORDS = tuple(RULES["non_payable_keywords"])
 SPECIFIC_WAITING_DIAGNOSES = tuple(RULES["waiting_periods"]["specific_diagnoses"])
 PROPORTIONATE_CATEGORIES = set(RULES["proportionate_categories"])
 
-# Registry Pattern for claim-type specific sub-limits / handlers (extensible for M7)
+M7_EFFECTIVE_DATE = date.fromisoformat(RULES["m7_effective_date"])
+DAYCARE_PROCEDURES = tuple(RULES["daycare_procedures"])
+NON_NETWORK_COPAY = float(RULES["non_network_copay_rate"])
+MAX_TOTAL_COPAY = float(RULES["max_total_copay_rate"])
 CLAIM_TYPE_HANDLERS: dict[str, Callable[[PolicyInfo, float, list[str], list[str]], float]] = {}
 
 
@@ -70,12 +73,37 @@ def _apply_cataract_sublimit(policy: PolicyInfo, payable: float, clauses: list[s
     return payable
 
 
-def _copay_rate(policy: PolicyInfo) -> float:
+def _copay_rate(policy: PolicyInfo, network: bool = True, is_m7: bool = False) -> tuple[float, bool]:
     cfg = RULES["plans"][_plan_key(policy.plan)]
     threshold = cfg.get("copay_age_threshold")
     if threshold is not None and policy.age >= threshold:
-        return float(cfg.get("copay_rate_above_threshold", 0.0))
-    return float(cfg.get("copay_rate_default", 0.0))
+        base_copay = float(cfg.get("copay_rate_above_threshold", 0.0))
+    else:
+        base_copay = float(cfg.get("copay_rate_default", 0.0))
+
+    if is_m7 and not network:
+        total_copay = min(MAX_TOTAL_COPAY, base_copay + NON_NETWORK_COPAY)
+        return total_copay, True
+    return base_copay, False
+
+
+def _detect_claim_type(
+    docs: list[ExtractedDocument],
+    adm_dt: Optional[date],
+    dis_dt: Optional[date],
+    diagnosis: str,
+    is_m7: bool,
+) -> str:
+    if not is_m7:
+        return "inpatient"
+    if any(d.is_day_care for d in docs):
+        return "daycare"
+    if adm_dt and dis_dt and adm_dt == dis_dt:
+        return "daycare"
+    diag_lower = diagnosis.lower()
+    if adm_dt and dis_dt and (dis_dt - adm_dt).days <= 0 and any(kw in diag_lower for kw in DAYCARE_PROCEDURES):
+        return "daycare"
+    return "inpatient"
 
 
 def adjudicate_claim_detailed(
@@ -83,6 +111,7 @@ def adjudicate_claim_detailed(
     docs: list[ExtractedDocument],
     duplicate_files: bool = False,
     prior_bill_fingerprints: Optional[set[tuple[str, str, float]]] = None,
+    network: bool = True,
 ) -> tuple[ClaimResult, list[dict], list[dict]]:
     """Run fraud checks + deterministic rules engine. Returns (ClaimResult, line_breakdown, citations)."""
     fraud_flags, clauses, reasons = detect_fraud_signals(
@@ -104,6 +133,10 @@ def adjudicate_claim_detailed(
     dis_dt = _parse_date(discharge_str)
     start_dt = _parse_date(policy.first_policy_start_date)
     is_accident = any(d.is_accident for d in docs)
+    is_m7 = bool(adm_dt and adm_dt >= M7_EFFECTIVE_DATE)
+    claim_type = _detect_claim_type(docs, adm_dt, dis_dt, diagnosis, is_m7)
+    if claim_type == "daycare":
+        reasons.append("Day-care procedure (no room-rent deduction)")
 
     line_items: list[LineItem] = primary_bill.line_items if primary_bill else []
     stated_total = (
@@ -193,7 +226,7 @@ def adjudicate_claim_detailed(
     )
 
     ratio = 1.0
-    if room_rent_charged > 0 and actual_per_day > per_day_limit:
+    if claim_type != "daycare" and room_rent_charged > 0 and actual_per_day > per_day_limit:
         ratio = per_day_limit / actual_per_day
         allowed_room = per_day_limit * days
         allowed_prop = proportionate_base * ratio
@@ -258,12 +291,15 @@ def adjudicate_claim_detailed(
         if kw in diag_lower:
             payable = handler(policy, payable, clauses, reasons)
 
-    # Co-payment (6.1)
-    copay = _copay_rate(policy)
+    # Co-payment (6.1 + M7 non-network)
+    copay, non_network_applied = _copay_rate(policy, network=network, is_m7=is_m7)
     if copay > 0:
         payable = payable * (1.0 - copay)
         clauses.append("6.1")
-        reasons.append(f"Co-pay {int(copay * 100)}% (clause 6.1)")
+        if non_network_applied:
+            reasons.append(f"Co-pay {int(round(copay * 100))}% incl. non-network 15% (capped at 30%, clause 6.1)")
+        else:
+            reasons.append(f"Co-pay {int(round(copay * 100))}% (clause 6.1)")
 
     # Sum Insured cap (1.3)
     if payable > policy.sum_insured:
@@ -291,6 +327,7 @@ def adjudicate_claim_detailed(
 
     res = ClaimResult(
         decision=decision,
+        claim_type=claim_type,  # type: ignore[arg-type]
         payable_amount=payable_rounded,
         fields=fields,
         fraud_flags=fraud_flags,
@@ -305,11 +342,13 @@ def adjudicate_claim(
     docs: list[ExtractedDocument],
     duplicate_files: bool = False,
     prior_bill_fingerprints: Optional[set[tuple[str, str, float]]] = None,
+    network: bool = True,
 ) -> ClaimResult:
     result, _, _ = adjudicate_claim_detailed(
         policy=policy,
         docs=docs,
         duplicate_files=duplicate_files,
         prior_bill_fingerprints=prior_bill_fingerprints,
+        network=network,
     )
     return result

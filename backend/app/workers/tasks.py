@@ -78,6 +78,7 @@ async def run_claim_pipeline(claim_id: str, policy_number: str, file_paths: list
         docs=docs,
         duplicate_files=duplicate_files,
         prior_bill_fingerprints=prior_fps,
+        network=claim.network,
     )
 
     if claim:
@@ -125,6 +126,7 @@ async def run_claim_pipeline(claim_id: str, policy_number: str, file_paths: list
 
         fields_payload = result.fields.model_dump()
         fields_payload["_sources"] = field_sources
+        fields_payload["_claim_type"] = result.claim_type
 
         claim.policy_type = policy.plan
         claim.status = "ready"

@@ -1,5 +1,17 @@
 {
-  "version": "1.0.0",
+  "version": "2.0.0",
+  "m7_effective_date": "2027-01-01",
+  "daycare_procedures": [
+    "cataract",
+    "dialysis",
+    "chemotherapy",
+    "lithotripsy",
+    "kidney stone",
+    "tonsillectomy",
+    "endoscop"
+  ],
+  "non_network_copay_rate": 0.15,
+  "max_total_copay_rate": 0.30,
   "waiting_periods": {
     "initial_days": 30,
     "specific_months": 24,
