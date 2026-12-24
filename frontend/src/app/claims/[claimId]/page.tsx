@@ -43,7 +43,7 @@ export default function ClaimDetailPage() {
   const [saveMsg, setSaveMsg] = useState<string | null>(null);
   const [reconciling, setReconciling] = useState(false);
 
-  const [chatOpen, setChatOpen] = useState(false);
+  const [chatOpen, setChatOpen] = useState(true);
   const [question, setQuestion] = useState("");
   const [chatHistory, setChatHistory] = useState<Array<{ q: string; a: string }>>([]);
   const [chatLoading, setChatLoading] = useState(false);

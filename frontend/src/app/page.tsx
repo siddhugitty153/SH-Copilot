@@ -17,6 +17,8 @@ export default function QueuePage() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [filterDecision, setFilterDecision] = useState<string>("all");
+  const [filterPlan, setFilterPlan] = useState<string>("all");
+  const [filterFraud, setFilterFraud] = useState<string>("all");
 
   const [showUpload, setShowUpload] = useState(false);
   const [upClaimId, setUpClaimId] = useState("");
@@ -39,10 +41,21 @@ export default function QueuePage() {
     const q = search.trim().toLowerCase();
     return claims.filter((c) => {
       if (filterDecision !== "all" && c.decision !== filterDecision) return false;
+      if (filterPlan !== "all" && (c.policy_type || "").toUpperCase() !== filterPlan) return false;
+      if (filterFraud === "flagged" && c.fraud_flags.length === 0) return false;
+      if (filterFraud === "clean" && c.fraud_flags.length > 0) return false;
+      if (
+        filterFraud !== "all" &&
+        filterFraud !== "flagged" &&
+        filterFraud !== "clean" &&
+        !c.fraud_flags.includes(filterFraud)
+      ) {
+        return false;
+      }
       if (!q) return true;
       return c.claim_id.toLowerCase().includes(q) || c.policy_number.toLowerCase().includes(q);
     });
-  }, [claims, search, filterDecision]);
+  }, [claims, search, filterDecision, filterPlan, filterFraud]);
 
   const totalBilled = claims.reduce((acc, c) => acc + (c.total_billed || 0), 0);
   const totalPayable = claims.reduce((acc, c) => acc + (c.payable_amount || 0), 0);
@@ -130,7 +143,7 @@ export default function QueuePage() {
 
       {/* Filters */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           {["all", "approve", "partial", "query", "reject"].map((d) => (
             <button
               key={d}
@@ -146,13 +159,52 @@ export default function QueuePage() {
             </button>
           ))}
         </div>
-        <input
-          type="text"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search claim ID or policy..."
-          className="w-64 rounded-lg border border-slate-300 px-3 py-1.5 text-xs focus:border-indigo-500 focus:outline-none"
-        />
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={filterPlan}
+            onChange={(e) => setFilterPlan(e.target.value)}
+            className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-indigo-500 focus:outline-none"
+          >
+            <option value="all">All Plans</option>
+            <option value="SMART">SMART</option>
+            <option value="FAMILY">FAMILY</option>
+            <option value="SENIOR">SENIOR</option>
+          </select>
+          <select
+            value={filterFraud}
+            onChange={(e) => setFilterFraud(e.target.value)}
+            className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-indigo-500 focus:outline-none"
+          >
+            <option value="all">All Fraud Signals</option>
+            <option value="flagged">Any Fraud Flag</option>
+            <option value="clean">Clean Only</option>
+            <option value="duplicate_bill">duplicate_bill</option>
+            <option value="total_mismatch">total_mismatch</option>
+            <option value="impossible_dates">impossible_dates</option>
+            <option value="name_age_mismatch">name_age_mismatch</option>
+          </select>
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search claim ID or policy..."
+            className="w-52 rounded-lg border border-slate-300 px-3 py-1.5 text-xs focus:border-indigo-500 focus:outline-none"
+          />
+          {(filterDecision !== "all" || filterPlan !== "all" || filterFraud !== "all" || search) && (
+            <button
+              type="button"
+              onClick={() => {
+                setFilterDecision("all");
+                setFilterPlan("all");
+                setFilterFraud("all");
+                setSearch("");
+              }}
+              className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100"
+            >
+              Reset ({filtered.length}/{claims.length})
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Claims Table */}
