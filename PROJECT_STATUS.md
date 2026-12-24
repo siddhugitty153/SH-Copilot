@@ -63,6 +63,7 @@
 - **[2026-12-23]** Added `GetPolicy` memory/Redis cache + `0.5s` SOAP `BUSY` backoff in `soap_adapter.py`, JPEG (q=85) rendering + `retryDelay` parsing in `ingestion.py`.
 - **[2026-12-23]** Re-ran `scripts/run_evals.py 20` after latency optimizations: **20/20 decision (100%), 20/20 payable (100%, MAE ₹0.10)**, total runtime **3m12s** (avg **9.51s/claim**, down from 34.45s/claim).
 - **[2026-12-23]** Added supporting document image storage & serving (`GET /api/claims/{claim_id}/pages/{page_id}/image`), **Adjudication Conclusion & Rationale** banner, and side-by-side **Supporting Document Image Viewer** in `frontend/`; verified `pytest` (8/8) & `npm run build`.
+- **[2026-12-24]** Completed **M1**: wrote `ARCHITECTURE_AND_ROLLOUT.md` covering discovery, architecture, 5-officer shadow→assisted pilot plan, KPIs, India data residency, and risk mitigations.
 
 ## 5. Immediate Next Step
 1. Run full 20-claim `scripts/eval_gold.py 20` / `run_evals.py` and implement **Phase 4 (M7)** when the mid-week scope change unlocks (Dec 23, 10:00 AM IST).
