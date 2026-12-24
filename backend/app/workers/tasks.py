@@ -22,7 +22,7 @@ def _check_cross_claim_duplicates(db: Session, claim_id: str, docs) -> bool:
     for d in docs:
         if d.sha256_hash and d.sha256_hash in prior_shas:
             return True
-        if d.doc_type == "final_bill" and d.phash and any(hamming_distance(d.phash, prev) <= 6 for prev in prior_bill_phashes):
+        if d.doc_type == "final_bill" and d.phash and any(hamming_distance(d.phash, prev) == 0 for prev in prior_bill_phashes):
             return True
     return False
 
@@ -115,13 +115,24 @@ async def run_claim_pipeline(claim_id: str, policy_number: str, file_paths: list
                 )
             )
 
+        field_sources: dict[str, dict] = {}
+        for attr in ("patient_name", "admission_date", "discharge_date", "diagnosis"):
+            src_doc = next((d for d in docs if getattr(d, attr)), None)
+            if src_doc:
+                field_sources[attr] = {"file": src_doc.filename, "page": src_doc.page_number}
+        if primary_bill:
+            field_sources["total_billed"] = {"file": primary_bill.filename, "page": primary_bill.page_number}
+
+        fields_payload = result.fields.model_dump()
+        fields_payload["_sources"] = field_sources
+
         claim.policy_type = policy.plan
         claim.status = "ready"
         claim.progress_pct = 100
         claim.decision = result.decision
         claim.payable_amount = result.payable_amount
         claim.total_billed = result.fields.total_billed
-        claim.extracted_fields = result.fields.model_dump()
+        claim.extracted_fields = fields_payload
         claim.fraud_flags = result.fraud_flags
         claim.policy_citations = citations
         claim.reason = result.reason

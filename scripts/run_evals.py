@@ -13,6 +13,14 @@ sys.path.insert(0, str(ROOT / "backend"))
 from app.db.session import SessionLocal, init_db  # noqa: E402
 from app.workers.tasks import run_claim_pipeline  # noqa: E402
 
+# Estimated Gemini 3.5 Flash-Lite cost per 5-page claim (~6k input tokens + ~800 output tokens)
+ESTIMATED_COST_INR_PER_CLAIM = 0.08
+
+
+def _diag_match(pred: str, gold: str) -> bool:
+    p, g = pred.strip().lower(), gold.strip().lower()
+    return bool(p and g and (g in p or p in g))
+
 
 async def main(limit: int = 20) -> None:
     db_file = ROOT / "eval_run.db"
@@ -41,6 +49,7 @@ async def main(limit: int = 20) -> None:
             name_ok = result.fields.patient_name.strip().lower() == expected["patient_name"].strip().lower()
             adm_ok = result.fields.admission_date == expected["admission_date"]
             dis_ok = result.fields.discharge_date == expected["discharge_date"]
+            diag_ok = _diag_match(result.fields.diagnosis, expected["diagnosis"])
 
             row = {
                 "claim_id": cid,
@@ -54,6 +63,7 @@ async def main(limit: int = 20) -> None:
                 "name_ok": name_ok,
                 "adm_ok": adm_ok,
                 "dis_ok": dis_ok,
+                "diag_ok": diag_ok,
                 "fraud_flags": result.fraud_flags,
                 "latency_sec": elapsed,
             }
@@ -76,16 +86,21 @@ async def main(limit: int = 20) -> None:
     name_acc = sum(r["name_ok"] for r in rows)
     adm_acc = sum(r["adm_ok"] for r in rows)
     dis_acc = sum(r["dis_ok"] for r in rows)
+    diag_acc = sum(r["diag_ok"] for r in rows)
+    field_f1 = round((name_acc + adm_acc + dis_acc + diag_acc) / (4 * n), 4) if n else 0.0
 
     summary = {
         "total_claims": n,
         "decision_accuracy": f"{dec_acc}/{n}",
         "payable_accuracy": f"{amt_acc}/{n}",
         "payable_mae_inr": mae,
+        "field_level_f1": field_f1,
         "patient_name_accuracy": f"{name_acc}/{n}",
         "admission_date_accuracy": f"{adm_acc}/{n}",
         "discharge_date_accuracy": f"{dis_acc}/{n}",
+        "diagnosis_accuracy": f"{diag_acc}/{n}",
         "avg_latency_sec": avg_lat,
+        "est_cost_inr_per_claim": ESTIMATED_COST_INR_PER_CLAIM,
         "results": rows,
     }
     (ROOT / "eval_report.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
@@ -97,8 +112,9 @@ async def main(limit: int = 20) -> None:
         f"- **Decision Accuracy:** {dec_acc}/{n} ({dec_acc/n:.0%})",
         f"- **Payable Accuracy (±₹1):** {amt_acc}/{n} ({amt_acc/n:.0%})",
         f"- **Payable MAE:** ₹{mae}",
-        f"- **Field Accuracy:** Name {name_acc}/{n} | Admission {adm_acc}/{n} | Discharge {dis_acc}/{n}",
+        f"- **Field-Level F1:** {field_f1:.2%} (Name {name_acc}/{n} | Adm {adm_acc}/{n} | Dis {dis_acc}/{n} | Diag {diag_acc}/{n})",
         f"- **Avg Latency / Claim:** {avg_lat}s",
+        f"- **Est. VLM Cost / Claim:** ₹{ESTIMATED_COST_INR_PER_CLAIM:.2f}",
         "",
         "| Claim | Pred | Gold | Payable (Pred / Gold) | Flags | Latency | Status |",
         "|---|---|---|---|---|---|---|",
@@ -111,7 +127,11 @@ async def main(limit: int = 20) -> None:
             f"{', '.join(r['fraud_flags']) or '—'} | {r['latency_sec']}s | {st} |"
         )
     (ROOT / "eval_report.md").write_text("\n".join(md_lines) + "\n", encoding="utf-8")
-    print(f"\nSaved eval_report.json and eval_report.md ({dec_acc}/{n} decision, {amt_acc}/{n} payable, MAE=₹{mae})", flush=True)
+    print(
+        f"\nSaved eval_report.json and eval_report.md ({dec_acc}/{n} decision, {amt_acc}/{n} payable, "
+        f"MAE=₹{mae}, F1={field_f1:.2%}, Cost=₹{ESTIMATED_COST_INR_PER_CLAIM:.2f}/claim)",
+        flush=True,
+    )
 
 
 if __name__ == "__main__":

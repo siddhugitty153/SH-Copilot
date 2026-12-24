@@ -1,5 +1,13 @@
 export const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
+export const PILOT_OFFICERS = [
+  { id: "officer-1", name: "Priya Nair (Smart)" },
+  { id: "officer-2", name: "Arjun Mehta (Smart)" },
+  { id: "officer-3", name: "Sneha Iyer (Family)" },
+  { id: "officer-4", name: "Vikram Rao (Family)" },
+  { id: "officer-5", name: "Kavita Das (Senior)" },
+];
+
 export interface ClaimSummary {
   claim_id: string;
   policy_number: string;
@@ -12,8 +20,14 @@ export interface ClaimSummary {
   total_billed: number | null;
   fraud_flags: string[];
   soap_sync_status: string;
+  turnaround_sec: number | null;
   created_at: string;
   completed_at: string | null;
+}
+
+export interface FieldSource {
+  file: string;
+  page: number;
 }
 
 export interface ClaimDetailResponse {
@@ -26,7 +40,9 @@ export interface ClaimDetailResponse {
     decision: string | null;
     payable_amount: number | null;
     total_billed: number | null;
-    extracted_fields: Record<string, string | number | null>;
+    extracted_fields: Record<string, unknown> & {
+      _sources?: Record<string, FieldSource>;
+    };
     fraud_flags: string[];
     policy_citations: Array<{ clause_id: string; page: number; quote: string }>;
     reason: string | null;
@@ -82,6 +98,7 @@ export async function submitOfficerDecision(
     decision: string;
     payable_amount: number;
     override_reason?: string;
+    actor_id?: string;
     push_to_soap?: boolean;
   }
 ) {
@@ -94,6 +111,23 @@ export async function submitOfficerDecision(
     const err = await res.json().catch(() => ({}));
     throw new Error(err.detail || `Decision failed (${res.status})`);
   }
+  return res.json();
+}
+
+export async function reconcileClaimSoap(claimId: string) {
+  const res = await fetch(`${API_BASE}/api/claims/${encodeURIComponent(claimId)}/reconcile`, {
+    method: "POST",
+  });
+  if (!res.ok) throw new Error(`Reconcile failed (${res.status})`);
+  return res.json();
+}
+
+export async function uploadClaimFiles(formData: FormData) {
+  const res = await fetch(`${API_BASE}/api/claims/upload`, {
+    method: "POST",
+    body: formData,
+  });
+  if (!res.ok) throw new Error(`Upload failed (${res.status})`);
   return res.json();
 }
 

@@ -5,6 +5,7 @@ from typing import Optional
 import fitz  # PyMuPDF
 
 POLICIES_DIR_CANDIDATES = [
+    Path(__file__).resolve().parents[2] / "policies",  # backend/policies (Docker & local)
     Path(__file__).resolve().parents[4] / "policies",  # e:\Acciojiobs\policies
     Path(__file__).resolve().parents[3] / "data" / "starr_claims_v1" / "policies",
 ]

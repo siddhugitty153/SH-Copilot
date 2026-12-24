@@ -1,8 +1,9 @@
 import asyncio
+import tempfile
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
@@ -22,7 +23,7 @@ from app.models import (
 )
 from app.services.chat import answer_claim_question
 from app.services.soap_adapter import soap_client
-from app.workers.tasks import process_claim_task, run_claim_from_urls_job
+from app.workers.tasks import SessionLocal, process_claim_task, run_claim_from_urls_job, run_claim_pipeline
 
 
 @asynccontextmanager
@@ -67,6 +68,11 @@ async def list_claims(db: Session = Depends(get_db)) -> list[dict]:
             "total_billed": c.total_billed,
             "fraud_flags": c.fraud_flags or [],
             "soap_sync_status": c.soap_sync_status,
+            "turnaround_sec": (
+                round((c.completed_at - c.created_at).total_seconds(), 2)
+                if (c.completed_at and c.created_at)
+                else None
+            ),
             "created_at": c.created_at,
             "completed_at": c.completed_at,
         }
@@ -223,6 +229,73 @@ async def officer_decision(
     }
 
 
+@app.post("/api/claims/{claim_id}/reconcile")
+async def reconcile_claim_soap(claim_id: str, db: Session = Depends(get_db)) -> dict:
+    claim = db.get(Claim, claim_id)
+    if claim is None:
+        raise HTTPException(status_code=404, detail="Claim not found")
+    soap_status = await soap_client.get_claim_status(claim_id)
+    if soap_status.get("status"):
+        claim.soap_sync_status = f"reconciled:{soap_status['status']}"
+    db.add(
+        AuditLog(
+            claim_id=claim_id,
+            actor_type="system",
+            actor_id="soap-reconcile",
+            action="soap_reconciled",
+            new_state=soap_status,
+        )
+    )
+    db.commit()
+    return {"claim_id": claim_id, "soap_status": soap_status}
+
+
+async def _run_uploaded_files_job(claim_id: str, policy_number: str, saved_files: list[tuple[str, bytes]]) -> None:
+    db = SessionLocal()
+    try:
+        with tempfile.TemporaryDirectory(prefix=f"upload_{claim_id}_") as tmp:
+            paths = []
+            for idx, (fname, content) in enumerate(saved_files):
+                p = Path(tmp) / f"{idx:02d}_{Path(fname).name}"
+                p.write_bytes(content)
+                paths.append(p)
+            await run_claim_pipeline(claim_id, policy_number, paths, db)
+    except Exception as exc:
+        claim = db.get(Claim, claim_id)
+        if claim:
+            claim.status = "failed"
+            claim.error = str(exc)
+            db.commit()
+    finally:
+        db.close()
+
+
+@app.post("/api/claims/upload", status_code=202)
+async def upload_claim(
+    claim_id: str = Form(...),
+    policy_number: str = Form(...),
+    network: bool = Form(True),
+    files: list[UploadFile] = File(...),
+    db: Session = Depends(get_db),
+) -> dict:
+    claim = db.get(Claim, claim_id)
+    if claim is None:
+        claim = Claim(claim_id=claim_id, policy_number=policy_number, network=network, status="queued", progress_pct=0)
+        db.add(claim)
+    else:
+        claim.policy_number = policy_number
+        claim.network = network
+        claim.status = "queued"
+        claim.progress_pct = 0
+        claim.error = None
+    db.add(AuditLog(claim_id=claim_id, actor_type="officer", actor_id="workbench", action="uploaded"))
+    db.commit()
+
+    saved_files = [(f.filename or f"file_{i}", await f.read()) for i, f in enumerate(files)]
+    asyncio.create_task(_run_uploaded_files_job(claim_id, policy_number, saved_files))
+    return {"claim_id": claim_id, "status": "queued"}
+
+
 @app.post("/api/claims/{claim_id}/chat", response_model=ClaimChatResponse)
 async def claim_chat(
     claim_id: str,
@@ -286,7 +359,9 @@ if settings.enable_eval_hook:
         if claim.status != "ready":
             return EvalStatusResponse(status=claim.status, error=claim.error)
 
-        fields = ClaimFields.model_validate(claim.extracted_fields or {})
+        raw_fields = dict(claim.extracted_fields or {})
+        raw_fields.pop("_sources", None)
+        fields = ClaimFields.model_validate(raw_fields)
         raw_citations = claim.policy_citations or []
         clause_ids = [c["clause_id"] if isinstance(c, dict) else str(c) for c in raw_citations]
         result = ClaimResult(
