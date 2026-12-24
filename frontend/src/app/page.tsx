@@ -53,7 +53,14 @@ export default function QueuePage() {
         return false;
       }
       if (!q) return true;
-      return c.claim_id.toLowerCase().includes(q) || c.policy_number.toLowerCase().includes(q);
+      return (
+        c.claim_id.toLowerCase().includes(q) ||
+        c.policy_number.toLowerCase().includes(q) ||
+        (c.patient_name || "").toLowerCase().includes(q) ||
+        (c.diagnosis || "").toLowerCase().includes(q) ||
+        String(c.payable_amount ?? "").includes(q) ||
+        String(c.total_billed ?? "").includes(q)
+      );
     });
   }, [claims, search, filterDecision, filterPlan, filterFraud]);
 
@@ -187,8 +194,8 @@ export default function QueuePage() {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search claim ID or policy..."
-            className="w-52 rounded-lg border border-slate-300 px-3 py-1.5 text-xs focus:border-indigo-500 focus:outline-none"
+            placeholder="Search name, diagnosis, ID, policy, amount..."
+            className="w-64 rounded-lg border border-slate-300 px-3 py-1.5 text-xs focus:border-indigo-500 focus:outline-none"
           />
           {(filterDecision !== "all" || filterPlan !== "all" || filterFraud !== "all" || search) && (
             <button
@@ -233,10 +240,16 @@ export default function QueuePage() {
               <tbody className="divide-y divide-slate-100">
                 {filtered.map((c) => (
                   <tr key={c.claim_id} className="transition hover:bg-indigo-50/40">
-                    <td className="px-4 py-3.5 font-semibold text-indigo-600">
-                      <Link href={`/claims/${c.claim_id}`} className="hover:underline">
+                    <td className="px-4 py-3.5">
+                      <Link href={`/claims/${c.claim_id}`} className="font-semibold text-indigo-600 hover:underline">
                         {c.claim_id}
                       </Link>
+                      {(c.patient_name || c.diagnosis) && (
+                        <div className="text-xs text-slate-500">
+                          {c.patient_name || "—"}
+                          {c.diagnosis ? ` · ${c.diagnosis}` : ""}
+                        </div>
+                      )}
                     </td>
                     <td className="px-4 py-3.5">
                       <div className="font-medium text-slate-800">{c.policy_number}</div>

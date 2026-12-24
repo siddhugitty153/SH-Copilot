@@ -61,6 +61,8 @@ async def list_claims(db: Session = Depends(get_db)) -> list[dict]:
             "policy_number": c.policy_number,
             "policy_type": c.policy_type,
             "claim_type": (c.extracted_fields or {}).get("_claim_type", "inpatient"),
+            "patient_name": (c.extracted_fields or {}).get("patient_name", ""),
+            "diagnosis": (c.extracted_fields or {}).get("diagnosis", ""),
             "network": c.network,
             "status": c.status,
             "progress_pct": c.progress_pct,

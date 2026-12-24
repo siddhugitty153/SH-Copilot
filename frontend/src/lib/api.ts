@@ -13,6 +13,8 @@ export interface ClaimSummary {
   policy_number: string;
   policy_type: string | null;
   claim_type?: string;
+  patient_name?: string;
+  diagnosis?: string;
   network: boolean;
   status: string;
   progress_pct: number;
