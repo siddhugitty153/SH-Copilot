@@ -51,6 +51,8 @@ async def run_claim_pipeline(claim_id: str, policy_number: str, file_paths: list
     else:
         claim.status = "processing"
         claim.progress_pct = 15
+        claim.created_at = datetime.now(timezone.utc)
+        claim.completed_at = None
     db.commit()
 
     pages_root = Path(settings.pages_dir) / claim_id

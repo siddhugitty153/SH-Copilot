@@ -1,6 +1,7 @@
 import asyncio
 import tempfile
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, UploadFile
@@ -294,6 +295,8 @@ async def upload_claim(
         claim.status = "queued"
         claim.progress_pct = 0
         claim.error = None
+        claim.created_at = datetime.now(timezone.utc)
+        claim.completed_at = None
     db.add(AuditLog(claim_id=claim_id, actor_type="officer", actor_id="workbench", action="uploaded"))
     db.commit()
 
@@ -337,6 +340,8 @@ if settings.enable_eval_hook:
             claim.status = "queued"
             claim.progress_pct = 0
             claim.error = None
+            claim.created_at = datetime.now(timezone.utc)
+            claim.completed_at = None
 
         db.add(
             AuditLog(
