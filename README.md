@@ -35,7 +35,7 @@ AI-assisted health insurance claims ingestion, fraud detection, and deterministi
 
 | Requirement | Status | Summary |
 |---|---|---|
-| **M1** Discovery, architecture & rollout | **Done** | [ARCHITECTURE.md](ARCHITECTURE.md) + [ARCHITECTURE_AND_ROLLOUT.md](ARCHITECTURE_AND_ROLLOUT.md) (5-officer pilot, KPIs, India residency, risks). |
+| **M1** Discovery, architecture & rollout | **Done** | [ARCHITECTURE.md](ARCHITECTURE.md) (system diagram, data model, 5-officer pilot, KPIs, India residency, risks). |
 | **M2** Ingestion pipeline | **Done** | Multi-file upload (`POST /api/claims/upload`, `POST /api/eval/claims`), page classification, batched 150 DPI JPEG VLM extraction, async retries & progress. |
 | **M3** Adjudication | **Done** | Deterministic rules (`rules_engine.py`, `policy_rules.json`), PDF clause citations (`policy_rag.py`), per-line payable & reason. |
 | **M4** Fraud & quality signals | **Done** | Cross-claim `duplicate_bill` (SHA-256 + bill fingerprint), `impossible_dates`, `total_mismatch`, `name_age_mismatch`. |
