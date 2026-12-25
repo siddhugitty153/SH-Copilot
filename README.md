@@ -55,6 +55,8 @@ AI-assisted health insurance claims ingestion, fraud detection, and deterministi
 | **60-Claim Batch (`run_all_60.py`)** | `60/60` succeeded, `0` invariant violations, `8.42s` avg | `60/60` preserved (pre-2027 rules) |
 | **Unit Tests (`pytest`)** | `8/8` passed | **`12/12` passed** |
 
+> **Latency / TAT Note:** First claim after idle includes SOAP `Login` (~20s); warm steady-state claims run in **~8–10s** (`GetPolicy` + single-call batched VLM in parallel). Occasional spikes reflect transient SOAP `Core system busy` or Gemini Free-Tier (15 RPM) `retryDelay` backoffs.
+
 ## AI Usage Log
 - AI coding assistants (Gemini / Antigravity) were used to accelerate FastAPI/Next.js scaffolding, debug transient rate-limit and perceptual-hash edge cases, and generate pytest/evaluation harnesses.
 - All policy rule interpretations, deterministic adjudication math, `2027-01-01` M7 date-versioning, SOAP session/retry design, and live Render + Supabase + Vercel deployment verification were designed, reviewed, and tested end-to-end by the author.
