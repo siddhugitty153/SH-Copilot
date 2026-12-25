@@ -1,35 +1,60 @@
 # SH-Copilot — Starr Health Claims Adjudication Copilot
 
-Automated health insurance claims extraction, fraud/inconsistency detection, and policy-clause adjudication service built for the Starr Health claims pack (India AI Open, Round 2, FDE Scale).
+AI-assisted health insurance claims ingestion, fraud detection, and deterministic policy-clause adjudication copilot built for Starr Health (India AI Open, Round 2, FDE Scale).
 
-## Architecture
-- **`backend/app/services/soap_adapter.py`**: SOAP 1.1 client for Starr Health Core (`Login`, `GetPolicy`, `SubmitClaimDecision`, `GetClaimStatus`) with Redis/memory session cache, auto re-auth, `0.5s` `BUSY` backoff, and idempotent `RequestId`.
-- **`backend/app/services/ingestion.py`**: Single-call batched VLM extraction (`PyMuPDF` 150 DPI JPEG + `gemini-3.5-flash-lite` / OpenAI) with `SHA-256`/`dHash` deduplication, `retryDelay` backoff, and handwritten Hindi (`raw_hindi_text`) support.
-- **`backend/app/services/rules_engine.py` + `policy_rules.json`**: Date-versioned deterministic policy engine (`SMART`, `FAMILY`, `SENIOR`, plus `2027-01-01` M7 day-care & non-network co-pay rules).
-- **`backend/app/services/fraud.py`**: Cross-claim `duplicate_bill`, `impossible_dates`, `total_mismatch`, and `name_age_mismatch`.
-- **`backend/app/main.py` & `frontend/`**: FastAPI gateway (`/api/eval/claims`, `/api/claims/*`) + Next.js Split-Screen Officer Workbench with clickable source-page links, document image viewer, 5-officer profile switcher, audit trail, and grounded claim chat.
+## Live Links
+- **Frontend (Vercel Officer Workbench):** https://sh-copilot-kbg9w4eqy-siddhu-686a.vercel.app
+- **Backend API (Render):** https://sh-copilot-api.onrender.com
+- **Health Check:** `GET https://sh-copilot-api.onrender.com/health`
+- **Automated Eval Hook:** `POST https://sh-copilot-api.onrender.com/api/eval/claims`
+
+## Test Logins
+- **No login or API key is required** to access the Officer Workbench UI or the `/api/eval/claims` evaluation endpoints (public evaluation access; `/api/eval/claims` is enabled via `ENABLE_EVAL_HOOK=true`).
+- The Officer Workbench includes a **Pilot Profile switcher** (5 pilot officers) in the top bar that tags `actor_id` in `audit_logs` without blocking reviewers behind a login screen.
+- Internal SOAP sandbox credentials (`sandbox` / `starr-sandbox`) are configured via environment variables in [backend/app/config.py](backend/app/config.py).
+
+## Local Setup
+1. Copy `.env.example` to `.env` and set `GEMINI_API_KEY`:
+   ```bash
+   cp .env.example .env
+   ```
+2. **Backend (FastAPI):**
+   ```bash
+   pip install -r backend/requirements.txt
+   uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port 8000
+   ```
+3. **Frontend (Next.js):**
+   ```bash
+   cd frontend
+   npm install
+   npm run dev
+   ```
+   Open http://localhost:3000 (or run the full stack via `docker compose up --build`).
+
+## Feature Status
+
+| Requirement | Status | Summary |
+|---|---|---|
+| **M1** Discovery, architecture & rollout | **Done** | [ARCHITECTURE.md](ARCHITECTURE.md) + [ARCHITECTURE_AND_ROLLOUT.md](ARCHITECTURE_AND_ROLLOUT.md) (5-officer pilot, KPIs, India residency, risks). |
+| **M2** Ingestion pipeline | **Done** | Multi-file upload (`POST /api/claims/upload`, `POST /api/eval/claims`), page classification, batched 150 DPI JPEG VLM extraction, async retries & progress. |
+| **M3** Adjudication | **Done** | Deterministic rules (`rules_engine.py`, `policy_rules.json`), PDF clause citations (`policy_rag.py`), per-line payable & reason. |
+| **M4** Fraud & quality signals | **Done** | Cross-claim `duplicate_bill` (SHA-256 + bill fingerprint), `impossible_dates`, `total_mismatch`, `name_age_mismatch`. |
+| **M5** Officer workbench | **Done** | Queue with search & filters, turnaround metrics, split-screen Claim Detail, header & line-item source-page links, zoomable scans, logged overrides. |
+| **M6** Core SOAP integration | **Done** | Session cache, auto re-login on expiry, `0.5s` `BUSY` backoff, idempotent `SubmitClaimDecision`, `GetClaimStatus` reconcile. |
+| **M7** Change request (`2027-01-01`) | **Done** | Date-versioned rules (`admission_date >= 2027-01-01`), `daycare` claim type (exempt from 4.1/4.2 room cap), `15%` non-network co-pay (30% cap), [CHANGELOG.md](CHANGELOG.md). |
+| **G1** Reproducible evals | **Done** | [scripts/run_evals.py](scripts/run_evals.py) & [scripts/eval_m7.py](scripts/eval_m7.py) (`eval_report.md`, `all_60_report.md`). |
+| **G2** Audit trail | **Done** | Append-only `audit_logs` table for all automated and officer decisions. |
+| **Bonus** | **Done** | Grounded single-claim Officer Chat (`POST /api/claims/{id}/chat`), `docker-compose.yml` on-prem stack, Hindi (`raw_hindi_text`) extraction support. |
 
 ## Evaluation Results (Before & After M7)
 
 | Suite | Before M7 | After M7 (`2026-12-24`) |
 |---|---|---|
 | **20-Claim Gold Set (`run_evals.py`)** | `20/20` decision, `20/20` payable (`MAE ₹0.10`), `98.75%` Field F1, `9.51s` avg | `20/20` decision, `20/20` payable (`MAE ₹0.10`), `98.75%` Field F1 |
-| **M7 Suite (`scripts/eval_m7.py`)** | — | **`5/5` passed** (day-care, non-network, combined 30% cap, `2027-01-01` cut-off) |
+| **M7 Suite (`scripts/eval_m7.py`)** | — | **`5/5` passed** (day-care, non-network, 30% cap, `2027-01-01` cut-off) |
 | **60-Claim Batch (`run_all_60.py`)** | `60/60` succeeded, `0` invariant violations, `8.42s` avg | `60/60` preserved (pre-2027 rules) |
 | **Unit Tests (`pytest`)** | `8/8` passed | **`12/12` passed** |
 
-## Quickstart
-```bash
-cp .env.example .env
-# Add GEMINI_API_KEY (or OPENAI_API_KEY)
-docker compose up --build
-```
-Or locally:
-```bash
-uvicorn app.main:app --app-dir backend --port 8000
-cd frontend && npm run dev
-```
-
-## Evaluation Hook (`ENABLE_EVAL_HOOK=true`)
-- `POST /api/eval/claims` with `{"claim_id", "policy_number", "files": [...], "network": true}` → `{"status_url"}`
-- `GET {status_url}` → `{"status": "queued|processing|ready|failed", "result": {"decision", "claim_type", "payable_amount", "fields", "fraud_flags"}}`
+## AI Usage Log
+- AI coding assistants (Gemini / Antigravity) were used to accelerate FastAPI/Next.js scaffolding, debug transient rate-limit and perceptual-hash edge cases, and generate pytest/evaluation harnesses.
+- All policy rule interpretations, deterministic adjudication math, `2027-01-01` M7 date-versioning, SOAP session/retry design, and live Render + Supabase + Vercel deployment verification were designed, reviewed, and tested end-to-end by the author.
