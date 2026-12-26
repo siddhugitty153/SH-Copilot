@@ -34,6 +34,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </Link>
 
             <div className="flex items-center gap-3">
+              <a
+                href="https://github.com/siddhugitty153/SH-Copilot#readme"
+                target="_blank"
+                rel="noreferrer"
+                className="rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:border-indigo-400 hover:text-white"
+              >
+                README &amp; API Guide ↗
+              </a>
               <label className="flex items-center gap-2 text-xs text-slate-300">
                 <span>Pilot Profile:</span>
                 <select
