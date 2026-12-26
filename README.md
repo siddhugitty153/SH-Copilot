@@ -7,6 +7,23 @@ AI-assisted health insurance claims ingestion, fraud detection, and deterministi
 - **Backend API (Render):** https://sh-copilot-api.onrender.com
 - **Health Check:** `GET https://sh-copilot-api.onrender.com/health`
 - **Automated Eval Hook:** `POST https://sh-copilot-api.onrender.com/api/eval/claims`
+- **Interactive Swagger Docs:** https://sh-copilot-api.onrender.com/docs
+
+## Quick Ways to Test (Live)
+1. **Officer Workbench UI:** Open https://sh-copilot-kbg9w4eqy-siddhu-686a.vercel.app in an incognito window—7 pre-processed claims (`CLM001`, `CLM002`, `CLM003`, `CLM008`, `CLM013`, `CLM016`, `CLM032`) are already loaded. Click any claim to inspect the Payout Waterfall, source-page links, document viewer, **Ask SH-Copilot**, and Approve/Override + SOAP push, or click **`+ Upload Claim`** to submit your own files.
+2. **Automated Eval Hook (`curl`):**
+   ```bash
+   # 1. Health check
+   curl https://sh-copilot-api.onrender.com/health
+
+   # 2. Submit a claim for async evaluation
+   curl -X POST https://sh-copilot-api.onrender.com/api/eval/claims \
+     -H "Content-Type: application/json" \
+     -d '{"claim_id":"TEST_01","policy_number":"STH2400074","files":["<file_url>"],"network":true}'
+
+   # 3. Poll result
+   curl https://sh-copilot-api.onrender.com/api/eval/claims/TEST_01
+   ```
 
 ## Test Logins
 - **No login or API key is required** to access the Officer Workbench UI or the `/api/eval/claims` evaluation endpoints (public evaluation access; `/api/eval/claims` is enabled via `ENABLE_EVAL_HOOK=true`).
